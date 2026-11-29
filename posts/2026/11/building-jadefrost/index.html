@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head><head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <link rel="icon" href="/images/favicon.ico">
+    
+
+    <meta property="og:url" content="https://seehiong.github.io/posts/2026/11/building-jadefrost/">
+  <meta property="og:site_name" content="See Hiong&#39;s Blog">
+  <meta property="og:title" content="Building Jadefrost">
+  <meta property="og:description" content="From teenage D&amp;D marathons to digital RPG adventures, Jadefrost brings tabletop-inspired gameplay to Godot 4.7. Explore its SRD 5.2 rules engine, ASCII-driven 3D world generation, real-time-with-pause combat, and the voxel and VFX pipelines behind Seahill Studio.">
+  <meta property="og:locale" content="en">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-11-28T23:00:00+08:00">
+    <meta property="article:modified_time" content="2026-11-28T23:00:00+08:00">
+    <meta property="article:tag" content="Game Development">
+    <meta property="article:tag" content="Godot 4">
+    <meta property="article:tag" content="GDScript">
+    <meta property="article:tag" content="SRD 5.2">
+    <meta property="article:tag" content="RPG">
+    <meta property="article:tag" content="Level Design">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Building Jadefrost">
+  <meta name="twitter:description" content="From teenage D&amp;D marathons to digital RPG adventures, Jadefrost brings tabletop-inspired gameplay to Godot 4.7. Explore its SRD 5.2 rules engine, ASCII-driven 3D world generation, real-time-with-pause combat, and the voxel and VFX pipelines behind Seahill Studio.">
+
+  <meta itemprop="name" content="Building Jadefrost">
+  <meta itemprop="description" content="From teenage D&amp;D marathons to digital RPG adventures, Jadefrost brings tabletop-inspired gameplay to Godot 4.7. Explore its SRD 5.2 rules engine, ASCII-driven 3D world generation, real-time-with-pause combat, and the voxel and VFX pipelines behind Seahill Studio.">
+  <meta itemprop="datePublished" content="2026-11-28T23:00:00+08:00">
+  <meta itemprop="dateModified" content="2026-11-28T23:00:00+08:00">
+  <meta itemprop="wordCount" content="1948">
+  <meta itemprop="keywords" content="Game Development,Godot 4,GDScript,SRD 5.2,RPG,Level Design,ASCII,Blender,Seahill Studio"><title>Building Jadefrost | See Hiong&#39;s Blog</title>
+
+    <link rel="canonical" href="https://seehiong.github.io/posts/2026/11/building-jadefrost/">
+
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    
+      
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-5PNPM4HWQ0"></script>
+      <script>
+        var doNotTrack = false;
+        if ( false ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-5PNPM4HWQ0');
+        }
+      </script>
+    
+    <link rel="stylesheet" href="/css/variables.css">
+    
+    <link rel="stylesheet" href="/css/base.css">
+    
+    <link rel="stylesheet" href="/css/layout.css">
+    
+    <link rel="stylesheet" href="/css/header.css">
+    
+    <link rel="stylesheet" href="/css/header.css">
+    
+    <link rel="stylesheet" href="/css/cards.css">
+    
+    <link rel="stylesheet" href="/css/content_elements.css">
+    
+    <link rel="stylesheet" href="/css/chroma.css">
+    
+    <link rel="stylesheet" href="/css/codeblocks.css">
+    
+    <link rel="stylesheet" href="/css/page_specific.css">
+    
+    <link rel="stylesheet" href="/css/shortcodes.css">
+    
+    <link rel="stylesheet" href="/css/components.css">
+    
+    <link rel="stylesheet" href="/css/animations.css">
+    
+    <link rel="stylesheet" href="/css/media_queries.css">
+    
+    <link rel="stylesheet" href="/css/quantum-theme.css">
+    
+
+    
+    <script>
+      (function() {
+        var theme = localStorage.getItem('theme');
+        var H = document.documentElement;
+        if (theme === 'dark-mode') {
+          H.classList.add('dark-mode');
+        } else if (theme === 'light-mode') {
+          H.classList.remove('dark-mode');
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          H.classList.add('dark-mode');
+        }
+      })();
+    </script>
+</head></head>
+  <body class="page-article"><nav class="nav">
+  <div class="nav-wrapper">
+    <div class="nav-content-wrapper">
+      <div class="nav-content">
+        <a href="/" class="nav-logo-link" title="See Hiong&#39;s Blog - Home">
+          <span class="nav-site-title">
+            <span class="nav-site-title__main">SEE HIONG’S</span>
+            <span class="nav-site-title__sub">BLOG</span>
+          </span>
+        </a>
+        <div class="nav-menu">
+          <div class="nav-item-wrapper">
+            
+            
+            <a href="/posts/" class="nav-item-content active">Archives</a>
+            
+          </div>
+          
+          
+          <div class="nav-item-wrapper">
+            <a href="/tags/" class="nav-item-content ">Tags</a>
+          </div>
+          <div class="nav-item-wrapper">
+            <a href="/about/" class="nav-item-content ">About</a>
+          </div>
+          <div class="nav-item-wrapper nav-search-toggle-wrapper">
+            <button id="nav-search-toggle" class="nav-item-button" aria-label="Toggle search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="nav-item-icon">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5A6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+              </svg>
+            </button>
+          </div>
+          
+          
+          <button id="theme-toggle" class="nav-item-button" aria-label="Toggle theme"></button> 
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const themeToggle = document.getElementById('theme-toggle');
+    const H = document.documentElement; 
+
+    if (H.classList.contains('dark-mode')) {
+      themeToggle.textContent = 'Light Mode';
+    } else {
+      themeToggle.textContent = 'Dark Mode';
+    }
+
+    themeToggle.addEventListener('click', function() {
+      H.classList.toggle('dark-mode');
+      if (H.classList.contains('dark-mode')) {
+        localStorage.setItem('theme', 'dark-mode');
+        themeToggle.textContent = 'Light Mode';
+      } else {
+        localStorage.setItem('theme', 'light-mode');
+        themeToggle.textContent = 'Dark Mode';
+      }
+    });
+  });
+</script><div id="content-wrapper">
+        <main class="container" id="main-content">
+<div class="main-content-area">
+  <article class="post-layout container">
+
+    <header class="post-header">
+      <h1 class="post-title">Building Jadefrost</h1>
+
+      <div class="post-meta">
+        <span class="post-meta__date">
+          <time datetime="2026-11-28T23:00:00&#43;08:00">November 28, 2026</time>
+        </span>
+
+        
+          <span class="post-meta__author">Written by See Hiong</span>
+        
+
+        
+          <span class="post-meta__tags">
+            In:
+            
+              <a href="/tags/game-development">Game Development</a>
+            
+              , <a href="/tags/godot-4">Godot 4</a>
+            
+              , <a href="/tags/gdscript">GDScript</a>
+            
+              , <a href="/tags/srd-5.2">SRD 5.2</a>
+            
+              , <a href="/tags/rpg">RPG</a>
+            
+              , <a href="/tags/level-design">Level Design</a>
+            
+              , <a href="/tags/ascii">ASCII</a>
+            
+              , <a href="/tags/blender">Blender</a>
+            
+              , <a href="/tags/seahill-studio">Seahill Studio</a>
+            
+          </span>
+        
+
+        
+      </div>
+    </header>
+
+    
+      
+      
+      <div class="post-cover-container post-cover--artistic-blur-wrapper">
+        
+          <div class="post-cover-blur-background" style="--bg-image: url('/images/jadefrost/cover.jpg');"></div>
+          <img src="/images/jadefrost/cover.jpg" alt="Building Jadefrost cover image" class="post-cover-image post-cover-image--artistic-blur">
+        
+      </div>
+    
+
+    <section class="post-content">
+      <p>Back in my teenage years, there was one holiday when friends and I booked a chalet and played tabletop <em>Dungeons &amp; Dragons</em> non-stop for a few days. Everything ran on paper, pencil, an eraser, and a tray of polyhedral dice. Our Game Master arrived with a small stack of books and had to flip between different volumes whenever a spell, monster, or saving throw came up—back then, <em>Forgotten Realms</em> was a whole series, and he used to encourage us to go to the library to borrow and read the books for the lore, though I was too lazy and never much of a reader. The rest of us just held onto our paper character sheets, threw the dice across the table, erased and rewrote stats, and tracked every hit point by hand.</p>
+<p>Later on, I played digital RPGs like <em>Neverwinter Nights</em>, <em>Dragon Age</em>, and <em>Skyrim</em> on console—from pausing mid-fight in an Aurora-engine-style three-quarter view to getting lost in sprawling fantasy worlds. And with the <strong>System Reference Document 5.2 (SRD 5.2)</strong> released under CC-BY-4.0, I finally had the chance to bring both worlds together by building a tabletop-faithful RPG in code.</p>
+<p>The result is 
+
+
+
+
+
+
+  <a href="https://seehiong.itch.io/jadefrost" target="_blank" rel="noopener noreferrer" ><strong>Jadefrost</strong></a>
+, a 3D isometric, real-time-with-pause RPG built in <strong>Godot 4.7</strong> on the SRD 5.2 ruleset.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/jadefrost/jadefrost-the-jade-barrow.png"   alt="The Jade Barrow in Jadefrost" class="sc-image sc-image-default"
+       >
+
+
+<p><strong>
+
+
+
+
+
+
+  <a href="https://seehiong.itch.io/jadefrost" target="_blank" rel="noopener noreferrer" >▶ Play Jadefrost in your browser on itch.io</a>
+</strong> — playable on desktop and mobile landscape, with no install required.</p>
+<hr>
+<h2 id="1-architecture--pillars">1. Architecture &amp; Pillars</h2>
+<p>Right after finishing 
+
+
+
+
+
+
+  <a href="/posts/2026/10/building-the-jade-crypt/" ><em>The Jade Crypt</em></a>
+, development on Jadefrost kicked off across the rules engine, campaign, 3D asset kits, and WebGL2 export pipeline.</p>
+<p>The project settled into a few distinct pillars:</p>
+<ol>
+<li>
+<p><strong>Tabletop Session Zero &amp; Pure Rules Domain (<code>domain/</code>)</strong>:
+The game opens like a night at the chalet table. The Game Master reads the prologue (<code>data/story/prologue.txt</code>), then slides a blank SRD 5.2 character sheet across the screen. All 12 classes, 9 species across 24 lineages, and 4 backgrounds from the official SRD 5.2 tables are on the sheet. Rolling <code>4d6</code>-drop-lowest (up to three tries, keep any set) is the default ritual, with Standard Array and Point Buy one tap away. Everything under <code>domain/</code> is plain <code>RefCounted</code>/<code>Resource</code> GDScript with no scene nodes, allowing the headless test suite (<code>tests/run_tests.gd</code>) to run <strong>27,135 assertions across 14 suites</strong> in seconds.</p>
+
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+    
+     
+     
+   
+   
+   
+   
+   
+     <img src="/images/jadefrost/jadefrost-character-sheet.png"   alt="SRD 5.2 character creation sheet and 4d6 dice tray in Jadefrost" class="sc-image sc-image-default"
+          >
+   
+
+</li>
+<li>
+<p><strong>Real-Time-with-Pause Combat &amp; Three-Act Campaign</strong>:
+Combat runs on a compressed tabletop clock with pause-anytime order queuing, d20 rolls printed in the combat log, <strong>26 playable spells</strong>, <strong>36 quests</strong> across a three-act campaign (levels 1–10), a companion (Sister Solveig), voiced NPC dialogue, and a Watch-Hall training yard before you descend into the Frostbound Crypt.</p>
+
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+    
+     
+     
+   
+   
+   
+   
+   
+     <img src="/images/jadefrost/jadefrost-combat.png"   alt="Real-time-with-pause combat in The Frostbound Crypt showing Fireball&#39;s 20-foot sphere, Sister Solveig, the quick-action bar, and d20 saving throws in the combat log" class="sc-image sc-image-default"
+          >
+   
+
+</li>
+<li>
+<p><strong>Terrain3D &amp; WebGL2 Release Engineering</strong>:
+Outdoor maps render with <strong>Terrain3D</strong> on desktop; because Terrain3D ships desktop binaries only, the WebGL2 browser build falls back to Godot&rsquo;s built-in terrain mesh builder while keeping the same gameplay and collision. To fit itch.io&rsquo;s 200 MB per-file Web limit, model atlases were switched to WebP, export exclusions tightened, <code>tools/split_web_pck.py</code> added to split <code>index.pck</code> into ≤150 MB chunks, and mobile Web Audio unlock fixed.</p>
+
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+    
+     
+     
+   
+   
+   
+   
+   
+     <img src="/images/jadefrost/jadefrost-the-old-trade-road.png"   alt="The Old Trade Road" class="sc-image sc-image-default"
+          >
+   
+
+</li>
+<li>
+<p><strong>An Honest Character Sheet</strong>:
+Because the SRD 5.2 tables are huge, every class feature, feat, and trait you&rsquo;re entitled to is still written onto your character sheet—but only the ones wired into gameplay carry a lit gem, while the rest are honestly marked as coming later.</p>
+</li>
+</ol>
+<p>Keeping the rules engine independent of Godot&rsquo;s scene tree means gameplay rules can be tested without launching the game or simulating a frame. Whether it is an attack roll, a saving throw, spell damage, or character progression, the exact same deterministic rules are used by both the test suite and the running game—giving me confidence that tabletop mechanics stay consistent as the campaign and combat systems grow.</p>
+<p>A single attack roll—including Advantage/Disadvantage, criticals, Sneak Attack/Rage riders, and Graze mastery—resolves deterministically in pure GDScript:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-gdscript" data-lang="gdscript"><span class="line"><span class="cl"><span class="c1"># domain/rules/combat.gd</span>
+</span></span><span class="line"><span class="cl"><span class="kd">static</span> <span class="kd">func</span> <span class="nf">resolve_attack</span><span class="p">(</span><span class="n">attack</span><span class="p">:</span> <span class="n">AttackProfile</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">CreatureStats</span><span class="p">,</span> <span class="n">advantage</span> <span class="o">:=</span> <span class="mi">0</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">		<span class="n">riders</span><span class="p">:</span> <span class="nc">Array</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">target_resistances</span> <span class="o">:=</span> <span class="nc">PackedStringArray</span><span class="p">(),</span> <span class="n">high_ground</span> <span class="o">:=</span> <span class="kc">false</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Dictionary</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">d20</span> <span class="o">:=</span> <span class="n">Dice</span><span class="o">.</span><span class="nf">lucky</span><span class="p">(</span><span class="n">Dice</span><span class="o">.</span><span class="nf">d20</span><span class="p">(</span><span class="n">advantage</span><span class="p">),</span> <span class="n">attack</span><span class="o">.</span><span class="n">lucky</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">natural</span><span class="p">:</span> <span class="kt">int</span> <span class="o">=</span> <span class="n">d20</span><span class="p">[</span><span class="s2">&#34;natural&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">bonus</span> <span class="o">:=</span> <span class="n">attack</span><span class="o">.</span><span class="n">attack_bonus</span> <span class="o">+</span> <span class="p">(</span><span class="n">HIGH_GROUND_BONUS</span> <span class="k">if</span> <span class="n">high_ground</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">total</span> <span class="o">:=</span> <span class="n">natural</span> <span class="o">+</span> <span class="n">bonus</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">critical</span> <span class="o">:=</span> <span class="n">natural</span> <span class="o">&gt;=</span> <span class="n">attack</span><span class="o">.</span><span class="n">crit_on</span>
+</span></span><span class="line"><span class="cl">	<span class="c1"># A Critical Hit always hits and a natural 1 always misses.</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">hit</span> <span class="o">:=</span> <span class="n">critical</span> <span class="ow">or</span> <span class="p">(</span><span class="n">natural</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">total</span> <span class="o">&gt;=</span> <span class="n">target</span><span class="o">.</span><span class="n">armor_class</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">damage</span> <span class="o">:=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">	<span class="k">if</span> <span class="n">hit</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">		<span class="n">damage</span> <span class="o">=</span> <span class="n">Dice</span><span class="o">.</span><span class="nf">roll</span><span class="p">(</span><span class="n">attack</span><span class="o">.</span><span class="n">damage_dice</span><span class="p">,</span> <span class="n">critical</span><span class="p">,</span> <span class="n">attack</span><span class="o">.</span><span class="n">min_die_face</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">		<span class="c1"># ... apply riders (Sneak Attack, Rage) and target resistances</span>
+</span></span><span class="line"><span class="cl">	<span class="k">elif</span> <span class="n">attack</span><span class="o">.</span><span class="n">mastery</span> <span class="o">==</span> <span class="s2">&#34;graze&#34;</span> <span class="ow">and</span> <span class="n">attack</span><span class="o">.</span><span class="n">ability_modifier</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">		<span class="n">damage</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="nf">apply_damage_modifiers</span><span class="p">(</span><span class="n">attack</span><span class="o">.</span><span class="n">ability_modifier</span><span class="p">,</span> <span class="n">attack</span><span class="o">.</span><span class="n">damage_type</span><span class="p">,</span> <span class="n">target_resistances</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="k">return</span> <span class="p">{</span> <span class="s2">&#34;natural&#34;</span><span class="p">:</span> <span class="n">natural</span><span class="p">,</span> <span class="s2">&#34;bonus&#34;</span><span class="p">:</span> <span class="n">bonus</span><span class="p">,</span> <span class="s2">&#34;total&#34;</span><span class="p">:</span> <span class="n">total</span><span class="p">,</span> <span class="s2">&#34;hit&#34;</span><span class="p">:</span> <span class="n">hit</span><span class="p">,</span> <span class="s2">&#34;critical&#34;</span><span class="p">:</span> <span class="n">critical</span><span class="p">,</span> <span class="s2">&#34;damage&#34;</span><span class="p">:</span> <span class="n">damage</span> <span class="p">}</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><hr>
+<h2 id="2-ascii-maps-jadefrost-vs-the-jade-crypt">2. ASCII Maps: Jadefrost vs. <em>The Jade Crypt</em></h2>
+<p>Just like <em>The Jade Crypt</em>, Jadefrost authors every level as a plain <code>.txt</code> ASCII grid (<code>maps/&lt;region&gt;/&lt;site&gt;/&lt;area&gt;.txt</code>). A shared parser (<code>domain/map/map_parser.gd</code>) and intermediate representation (<code>MapIR</code>) feed both the headless validator (<code>tools/validate_maps.gd</code>) and the 3D runtime builders (<code>scripts/world/builder/</code>).</p>
+<p>However, moving from a <strong>2.5D side-scrolling platformer</strong> to a <strong>3D top-down isometric RPG</strong> forced a complete rethink of what an ASCII character represents.</p>
+<table>
+  <thead>
+      <tr>
+          <th style="text-align: left">Aspect</th>
+          <th style="text-align: left"><em>The Jade Crypt</em> (<code>chambers/</code>)</th>
+          <th style="text-align: left"><em>Jadefrost</em> (<code>maps/</code>)</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td style="text-align: left"><strong>Perspective</strong></td>
+          <td style="text-align: left"><strong>2.5D side-view cross-section</strong> locked to \(Z = 0\) (X = horizontal, Y = vertical)</td>
+          <td style="text-align: left"><strong>Top-down 3D world</strong> (X = east →, Z = south ↓; 1 m × 1 m columns)</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong>Verticality (Y)</strong></td>
+          <td style="text-align: left">Row index <em>is</em> elevation; <code>.</code> is open air, <code> </code> is a bottomless abyss</td>
+          <td style="text-align: left">Elevation is encoded <strong>inside the glyph</strong>: <code>.</code>/<code>0</code> = 0 m, <code>1</code>–<code>9</code> = raised contour metres, <code>-</code> = retain contour level, <code>^ v &lt; &gt;</code> = 1 m stairs</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong>Glyph Meaning</strong></td>
+          <td style="text-align: left"><strong>Global &amp; fixed</strong> (<code>n</code>/<code>N</code>/<code>W</code> = sentinels, <code>G</code>/<code>g</code> = gates, <code>K</code>/<code>D</code> = keys/doors, <code>T</code>/<code>t</code> = lights)</td>
+          <td style="text-align: left"><strong>Map-local headers</strong>: only terrain and <code>@</code> are global; letters like <code>T</code>, <code>R</code>, <code>s</code>, <code>g</code> are declared per-map in the header</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong>Orientation</strong></td>
+          <td style="text-align: left">Facing derived from spawn or wall side</td>
+          <td style="text-align: left">Optional <code>[FACING]</code> second grid using numpad digits (<code>1</code>–<code>4</code>, <code>6</code>–<code>9</code>) per cell</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong>World Stitching</strong></td>
+          <td style="text-align: left">Isolated chambers loaded one by one</td>
+          <td style="text-align: left"><code>[NEIGHBOUR:]</code> stitches 12 overland tiles (<code>4 × 3</code>) with 14-cell preview scenery beyond borders</td>
+      </tr>
+  </tbody>
+</table>
+<h3 id="inside-a-jadefrost-dungeon-map">Inside a Jadefrost Dungeon Map</h3>
+<p>Here is an excerpt from <code>maps/jadefrost_city/watch_hall/crypt.txt</code> (The Frostbound Crypt). Notice how the header binds glyphs locally to Seahill models, SRD monsters, loot registry keys, and skill spots:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">[TITLE: The Frostbound Crypt]
+</span></span><span class="line"><span class="cl">[REGION: Jadefrost City]
+</span></span><span class="line"><span class="cl">[SITE: The Watch-Hall]
+</span></span><span class="line"><span class="cl">[KIND: dungeon]
+</span></span><span class="line"><span class="cl">[THEME: crypt]
+</span></span><span class="line"><span class="cl">[LIGHT: dim]
+</span></span><span class="line"><span class="cl">[WALL_HEIGHT: 3]
+</span></span><span class="line"><span class="cl">[EXIT: d = ossuary, Descend to the Ossuary, down]
+</span></span><span class="line"><span class="cl">[EXIT: u = courtyard, Climb to the Courtyard, up]
+</span></span><span class="line"><span class="cl">[MONSTER: a = skeleton-acolyte, Skeleton Acolyte, skeleton_acolyte, 1.0, , loot:monster-1]
+</span></span><span class="line"><span class="cl">[MONSTER: s = skeleton, Skeleton, skeleton_minion, 1.0, , loot:monster-3]
+</span></span><span class="line"><span class="cl">[MONSTER: W = skeleton-warden, Skeleton Warden, skeleton_warden, 1.15, , loot:monster-2]
+</span></span><span class="line"><span class="cl">[CHEST: c = chest-1]
+</span></span><span class="line"><span class="cl">[CHEST: C = chest-2, yaw=180]
+</span></span><span class="line"><span class="cl">[SPOT: j = study-the-cracked-jade-block-humming-in-the-wall]
+</span></span><span class="line"><span class="cl">[DECOR: O = seahill_dungeons/pillar, 0.625, height=3]
+</span></span><span class="line"><span class="cl">[DECOR: t = seahill_dungeons/wall_torch, 0.3, floor, lit, wall]
+</span></span><span class="line"><span class="cl">########################################
+</span></span><span class="line"><span class="cl">#t22u222t###########....f.....t...o....#
+</span></span><span class="line"><span class="cl">#222@2222###########................BB.#
+</span></span><span class="line"><span class="cl">#2222222############t..................#
+</span></span><span class="line"><span class="cl">#22222222###########....O.........O....#
+</span></span><span class="line"><span class="cl">##^^^^##############...................#
+</span></span><span class="line"><span class="cl">##^^^^##############.....b...s.........#
+</span></span><span class="line"><span class="cl">#.......c..R...#####..................t#</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/jadefrost/jadefrost-the-watch-hall.png"   alt="The Watch-Hall in Jadefrost" class="sc-image sc-image-default"
+       >
+
+
+<p>In this snippet:</p>
+<ul>
+<li><code>@</code> spawns the party on a <code>2</code> m high gatehouse landing (<code>u</code> climbs back up to the courtyard).</li>
+<li>Two rows of <code>^^^^</code> step down 1 m per cell (<code>2</code> m \( \rightarrow \) <code>1</code> m \( \rightarrow \) <code>0</code> m <code>.</code> floor).</li>
+<li><code>s</code> places an SRD <code>skeleton</code>, while later in the crypt <code>111W111</code> raises the Skeleton Warden <code>W</code> onto a 1 m stone dais.</li>
+</ul>
+<h3 id="from-hand-drawn-world-contour-to-12-overland-tiles">From Hand-Drawn World Contour to 12 Overland Tiles</h3>
+<p>For outdoor regions, I didn&rsquo;t draw 88-column wilds maps by hand from scratch. Instead, <code>tools/world/generate_draft_map.gd</code> reads <code>assets/maps/world_map_contour.jpg</code> (contour bands <code>0</code>–<code>5</code> and <code>~</code> water) alongside <code>assets/maps/world_map.jpg</code> (tracing roads into <code>[ROAD:]</code> ribbons, villages into <code>[DECOR:]</code> houses, and forests into pine trees <code>T</code>). It slices the world into a <code>4 × 3</code> grid of <strong>12 overland <code>.draft.txt</code> tiles</strong>—each roughly 173 \(\times\) 126 m, complete with <code>[NEIGHBOUR:]</code> links for all eight compass directions.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/jadefrost/jadefrost-world-map.jpg"   alt="The World Map in Jadefrost" class="sc-image sc-image-default"
+       >
+
+
+<p>And just like <em>The Jade Crypt</em>, every shipped map (all <strong>41 maps</strong> in the repo) is verified headlessly by <code>tools/validate_maps.gd</code> (<code>MAP-001</code> through <code>MAP-039</code>), which proves every monster, chest, exit, and skill spot is reachable from <code>@</code> via valid stairs without clipping a 1 m cliff or hiding behind a south/east wall camera blind spot.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/jadefrost/jadefrost-walls-of-jadefrost.png"   alt="The Wall of Jadefrost" class="sc-image sc-image-default"
+       >
+
+
+<p>The interesting part is that these text files are more than level layouts—they act as a compact world-authoring language describing terrain elevation, navigation, monster placement, decorations, exits, and environmental relationships. The same <code>MapIR</code> representation is consumed by both the validator and the runtime builders, so what is considered walkable during validation is governed by the exact same rule used when the world is constructed in 3D:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-gdscript" data-lang="gdscript"><span class="line"><span class="cl"><span class="c1"># domain/map/map_ir.gd</span>
+</span></span><span class="line"><span class="cl"><span class="kd">func</span> <span class="nf">can_step</span><span class="p">(</span><span class="n">from</span><span class="p">:</span> <span class="nc">Vector2i</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nc">Vector2i</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">bool</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">direction</span> <span class="o">:=</span> <span class="n">to</span> <span class="o">-</span> <span class="n">from</span>
+</span></span><span class="line"><span class="cl">	<span class="k">if</span> <span class="nb">absi</span><span class="p">(</span><span class="n">direction</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="nb">absi</span><span class="p">(</span><span class="n">direction</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">		<span class="k">return</span> <span class="kc">false</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">a</span> <span class="o">:=</span> <span class="nf">edge_height</span><span class="p">(</span><span class="n">from</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="kd">var</span> <span class="n">b</span> <span class="o">:=</span> <span class="nf">edge_height</span><span class="p">(</span><span class="n">to</span><span class="p">,</span> <span class="o">-</span><span class="n">direction</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="k">if</span> <span class="nb">is_nan</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">is_nan</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="ow">or</span> <span class="nf">building_cells</span><span class="p">()</span><span class="o">.</span><span class="nf">has</span><span class="p">(</span><span class="n">to</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">		<span class="k">return</span> <span class="kc">false</span>
+</span></span><span class="line"><span class="cl">	<span class="c1"># Outdoors the builder smooths the ground into one heightfield, so a 1 m</span>
+</span></span><span class="line"><span class="cl">	<span class="c1"># rise between neighbouring cells is a slope, not a cliff.</span>
+</span></span><span class="line"><span class="cl">	<span class="k">return</span> <span class="nb">absf</span><span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span> <span class="o">&lt;</span> <span class="p">(</span><span class="n">OUTDOOR_STEP</span> <span class="k">if</span> <span class="nf">is_outdoor</span><span class="p">()</span> <span class="k">else</span> <span class="mf">0.01</span><span class="p">)</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><hr>
+<h2 id="3-showing-off-the-seahill-studio-kits">3. Showing Off the Seahill Studio Kits</h2>
+<p>Every 3D model and spell effect in Jadefrost comes from my own 
+
+
+
+
+
+
+  <a href="https://seahill.studio" target="_blank" rel="noopener noreferrer" ><strong>Seahill Studio</strong></a>
+ voxel and VFX pipelines. Keeping the asset kits modular—and separate from the game repo&rsquo;s core gameplay logic—meant I could iterate on silhouettes, atlases, and rigs independently and sync them into <code>assets/models/</code> and <code>addons/seahill_vfx/</code>.</p>
+<p>Here is a quick tour of each kit and how Jadefrost uses it:</p>
+<table>
+  <thead>
+      <tr>
+          <th style="text-align: left">Kit</th>
+          <th style="text-align: left">Models / Scope</th>
+          <th style="text-align: left">How Jadefrost Uses It</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_species</code></strong></td>
+          <td style="text-align: left"><strong>117 models</strong> (all 117 in use)</td>
+          <td style="text-align: left">Covers all <strong>9 playable species</strong> (<code>human</code>, <code>elf</code>, <code>dwarf</code>, <code>halfling</code>, <code>gnome</code>, <code>orc</code>, <code>giantkin</code>, <code>hellkin</code>, <code>wyrm</code>) across <strong>13 class/skeleton bodies</strong> at real-world scale (~1.78 m for Medium). Drives player heroes, voiced NPCs, and humanoid foes.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_creatures</code></strong></td>
+          <td style="text-align: left"><strong>9 models</strong> (8 in use)</td>
+          <td style="text-align: left">Bone-rigged, procedurally animated creatures across five skeleton families (<code>cow</code>, <code>deer</code>, <code>horse</code>, <code>wolf</code>, <code>giant_crab</code>, <code>serpent</code>, <code>roc</code>, <code>imp</code>, and <code>practice_dummy</code>), exporting <code>idle</code>, <code>walk</code>, <code>attack</code>, <code>hit</code>, and <code>die</code> clips (or <code>idle</code>, <code>hit</code>, and <code>die</code> for the stationary dummy).</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_dungeons</code></strong></td>
+          <td style="text-align: left"><strong>41 models</strong> (15 in use)</td>
+          <td style="text-align: left">Modular 1 m crypt kit used by <code>DungeonCryptBuilder</code>: flagstone variants (<code>floor</code>, <code>floor_a</code>, <code>floor_b</code>), walls, pillars, narrow stairs, altars, coffins, sarcophagi, urns, bone piles, and lit wall torches/candles.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_towns</code></strong></td>
+          <td style="text-align: left"><strong>71 models</strong> (66 in use)</td>
+          <td style="text-align: left">Town and village architecture—including <code>seahill_cabin</code>, <code>seahill_cottage</code>, and <code>seahill_tavern</code>—textured with a procedurally painted wood-grain and masonry town atlas.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_wilds</code></strong></td>
+          <td style="text-align: left"><strong>29 models</strong> (all 29 in use)</td>
+          <td style="text-align: left">Outdoor scenery with snow-split variants: pine trees (<code>tree_pine_a</code>/<code>b</code>), shrubs, rocks, stumps, campfires, wagons, wheelbarrows, barrels, crates, and roadside waystones.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_weapons</code></strong></td>
+          <td style="text-align: left"><strong>32 models</strong> (equipped &amp; floor drops)</td>
+          <td style="text-align: left">Swords, axes, polearms, bows, crossbows, shields, quivers, spellcasting focuses, and weapon racks (<code>rack_combat</code>). Loaded dynamically by SRD index for equipped gear, NPCs, and physical 3D floor loot drops.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_armor</code></strong></td>
+          <td style="text-align: left"><strong>171 models</strong> (species-fitted suits)</td>
+          <td style="text-align: left">Voxel armor suits fitted per species (<code>seahill_armor/&lt;species&gt;/&lt;suit&gt;.glb</code>) across all 9 playable species, bound dynamically at runtime onto heroes, NPCs, and skeletons as you equip gear.</td>
+      </tr>
+      <tr>
+          <td style="text-align: left"><strong><code>seahill_vfx</code></strong> (<code>addons/seahill_vfx</code>)</td>
+          <td style="text-align: left"><strong>26+ spell compositions</strong></td>
+          <td style="text-align: left">Shader- and particle-driven spell effects (<code>blast_shell.gdshader</code>, <code>lightning_stroke.gdshader</code>, <code>heat_haze.gdshader</code>, <code>spell_compositions.gd</code>). Area spells translate the SRD&rsquo;s imperial measurements into metre-based gameplay areas. For example, <em>Fireball</em> uses a 20-foot-radius sphere (6.096 m radius), while <em>Lightning Bolt</em> covers a 100-foot line (30.48 m).</td>
+      </tr>
+  </tbody>
+</table>
+<hr>
+<h2 id="4-reflections">4. Reflections</h2>
+<p>Building Jadefrost brought those chalet D&amp;D nights full circle. Watching a character roll <code>4d6</code> in the dice tray, pause mid-combat to cast <em>Fireball</em> across a 1 m ASCII-authored crypt, and read the exact d20 math in the log feels like sitting back at that table—except now the Game Master&rsquo;s rulebooks live in <code>data/srd/2024/</code>, and <code>validate_maps.gd</code> makes sure nobody accidentally builds an unreachable dungeon room.</p>
+<p>Jadefrost is also an opportunity to bring together several things I&rsquo;ve been experimenting with: procedural world construction, reusable voxel asset kits, deterministic game rules, and Godot&rsquo;s cross-platform rendering. There is still plenty to expand, particularly around the character features and gameplay mechanics that are currently marked as coming later. For now, I&rsquo;m happy to have something playable that brings those old tabletop sessions a little closer to the digital RPGs that inspired me.</p>
+<ul>
+<li><strong>Play Jadefrost in your browser</strong>: 
+
+
+
+
+
+
+  <a href="https://seehiong.itch.io/jadefrost" target="_blank" rel="noopener noreferrer" >https://seehiong.itch.io/jadefrost</a>
+</li>
+<li><strong>Explore the Seahill Studio 3D kits</strong>: 
+
+
+
+
+
+
+  <a href="https://seahill.studio" target="_blank" rel="noopener noreferrer" >https://seahill.studio</a>
+</li>
+</ul>
+
+    </section>
+
+    <nav class="post-navigation">
+      <div class="nav-links">
+        
+          <div class="nav-previous">
+            <a href="/posts/2026/11/building-a-local-ai-interviewer/" rel="prev">
+              <span class="meta-nav">← Previous</span>
+              <span class="post-title">Building a Local AI Interviewer</span>
+            </a>
+          </div>
+        
+        
+      </div>
+    </nav>
+
+    
+<div class="giscus-comments-container">
+</div>
+
+<script>
+  (function() {
+    'use strict';
+
+    const getGiscusTheme = () => {
+      const storedTheme = localStorage.getItem('theme'); 
+      if (storedTheme) {
+        return storedTheme === 'dark-mode' ? 'dark' : 'light';
+      }
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+
+    const setGiscusFrameTheme = (theme) => {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ giscus: { setConfig: { theme: theme } } }, 'https://giscus.app');
+      }
+    };
+
+    const loadGiscus = () => {
+      const giscusContainer = document.querySelector('.giscus-comments-container');
+      if (!giscusContainer) {
+        console.warn('Giscus container not found.');
+        return;
+      }
+
+      while (giscusContainer.firstChild) {
+        giscusContainer.removeChild(giscusContainer.firstChild);
+      }
+
+      const giscusScript = document.createElement('script');
+      const giscusAttributes = {
+        "src": "https://giscus.app/client.js",
+        "data-repo":             "seehiong\/seehiong.github.io",
+        "data-repo-id":          "R_kgDOJg7Puw",
+        "data-category":         "General",
+        "data-category-id":      "DIC_kwDOJg7Pu84Cbyhc",
+        "data-mapping":          "url", 
+        "data-strict":           "0",
+        "data-reactions-enabled":"1",
+        "data-emit-metadata":    "0",
+        "data-input-position":   "top", 
+        "data-theme":            getGiscusTheme(), 
+        "data-lang":             "en",
+        "data-loading":          "lazy",
+        "crossorigin":           "anonymous",
+        "async":                 "true", 
+      };
+
+      if (!giscusAttributes["data-repo"] || !giscusAttributes["data-repo-id"] || !giscusAttributes["data-category-id"]) {
+          console.error("Giscus parameters (giscusRepo, giscusRepoId, giscusCategoryId) are not configured in hugo.toml.");
+          giscusContainer.innerHTML = "<p style='color: var(--text-secondary);'>Giscus comments are not configured correctly. Please check site parameters.</p>";
+          return;
+      }
+
+      Object.entries(giscusAttributes).forEach(
+        ([key, value]) => giscusScript.setAttribute(key, value)
+      );
+      giscusContainer.appendChild(giscusScript);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadGiscus);
+    } else {
+        loadGiscus();
+    }
+
+    const htmlElement = document.documentElement;
+    const observer = new MutationObserver((mutationsList) => {
+      for (const mutation of mutationsList) {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          setGiscusFrameTheme(getGiscusTheme());
+        }
+      }
+    });
+    observer.observe(htmlElement, { attributes: true });
+
+  })();
+</script>
+
+
+  </article>
+</div>
+</main>
+    </div>
+
+    
+    <div id="search-modal-overlay" class="search-modal-overlay" style="display: none;">
+      <div id="search-modal-content" class="search-modal-content">
+        <button id="search-modal-close" class="search-modal-close" aria-label="Close search" title="Close search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          </svg>
+        </button>
+        <input type="search" id="modal-search-input" class="modal-search-input" placeholder="Search content..." aria-label="Search input">
+        <div id="modal-search-results" class="modal-search-results">
+        </div>
+      </div>
+    </div>
+    
+
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js/dist/fuse.min.js" defer></script>
+  <script>
+    (function() {
+      'use strict';
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const searchModalOverlay = document.getElementById('search-modal-overlay');
+        const searchModalContent = document.getElementById('search-modal-content');
+        const searchModalCloseButton = document.getElementById('search-modal-close');
+        const searchToggleButton = document.getElementById('nav-search-toggle');
+        const searchInputTarget = document.getElementById('modal-search-input');
+        const searchResultsTarget = document.getElementById('modal-search-results');
+
+        let fuseInstance = null;
+        let searchData = [];
+
+        const loadSearchData = async () => {
+          if (searchData.length === 0 && !fuseInstance) {
+            try {
+              const response = await fetch('\/index.json');
+              if (!response.ok) {
+                throw new Error(`HTTP error loading index.json! status: ${response.status}`);
+              }
+              searchData = await response.json();
+              initializeFuse();
+            } catch (e) {
+              console.error("[SearchSetup] Error loading search data:", e);
+              if (searchResultsTarget) searchResultsTarget.innerHTML = "<p>Error loading search index.</p>";
+            }
+          } else if (searchData.length > 0 && !fuseInstance){
+            initializeFuse();
+          }
+        };
+
+        const initializeFuse = () => {
+          if (searchData.length > 0 && !fuseInstance) {
+            const options = {
+              keys: [
+                { name: 'title', weight: 0.7 }, { name: 'summary', weight: 0.5 },
+                { name: 'content', weight: 0.3 }, { name: 'tags', weight: 0.4 }
+              ],
+              includeScore: true, threshold: 0.4, minMatchCharLength: 2,
+            };
+            fuseInstance = new Fuse(searchData, options);
+          }
+        };
+
+        const performSearch = () => {
+          if (!fuseInstance || !searchInputTarget || !searchResultsTarget) return;
+          const query = searchInputTarget.value.trim();
+          searchResultsTarget.innerHTML = '';
+          if (query.length < 2) return;
+
+          const results = fuseInstance.search(query);
+          if (results.length > 0) {
+            const ul = document.createElement('ul');
+            ul.className = 'search-results-list';
+            results.slice(0, 10).forEach(result => {
+              const item = result.item;
+              const li = document.createElement('li');
+              li.className = 'search-result-item';
+              const a = document.createElement('a');
+              a.href = item.permalink;
+              a.textContent = item.title;
+              li.appendChild(a);
+              ul.appendChild(li);
+            });
+            searchResultsTarget.appendChild(ul);
+          } else {
+            searchResultsTarget.innerHTML = '<p>No results found.</p>';
+          }
+        };
+
+        const openSearchModal = async () => {
+          await loadSearchData();
+          if (searchInputTarget) searchInputTarget.value = '';
+          if (searchResultsTarget) searchResultsTarget.innerHTML = '';
+
+          if (searchModalOverlay) {
+            searchModalOverlay.style.display = 'flex';
+            setTimeout(() => searchModalOverlay.classList.add('active'), 10);
+          } else { return; }
+
+          if (searchInputTarget) setTimeout(() => searchInputTarget.focus(), 50);
+          if (searchToggleButton) searchToggleButton.classList.add('active');
+        };
+
+        const closeSearchModal = () => {
+          if (searchModalOverlay) {
+            searchModalOverlay.classList.remove('active');
+            setTimeout(() => searchModalOverlay.style.display = 'none', 300);
+          }
+          if (searchToggleButton) searchToggleButton.classList.remove('active');
+        };
+
+        if (searchToggleButton) {
+          searchToggleButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (searchModalOverlay && searchModalOverlay.classList.contains('active')) {
+              closeSearchModal();
+            } else {
+              openSearchModal();
+            }
+          });
+        } else { console.error("[SearchSetup] #nav-search-toggle button not found."); }
+
+        if (searchModalCloseButton) { searchModalCloseButton.addEventListener('click', closeSearchModal); }
+        if (searchModalOverlay && searchModalContent) {
+          searchModalOverlay.addEventListener('click', (event) => {
+            if (event.target === searchModalOverlay) closeSearchModal();
+          });
+        }
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && searchModalOverlay && searchModalOverlay.classList.contains('active')) {
+            closeSearchModal();
+          }
+        });
+        if (searchInputTarget) {
+          let debounceTimer;
+          searchInputTarget.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(performSearch, 300);
+          });
+        }
+      });
+    })();
+  </script>
+
+    
+
+    
+
+  <script>
+    MathJax = {
+      tex: {
+        displayMath: [['\\[', '\\]'], ['$$', '$$']], 
+        inlineMath: [['\\(', '\\)']], 
+        processEscapes: true,
+        processEnvironments: true,
+        tags: 'ams' 
+      },
+      svg: {
+        fontCache: 'global' 
+      },
+      chtml: {
+        fontURL: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'], 
+        ignoreHtmlClass: 'tex2jax_ignore', 
+        processHtmlClass: 'tex2jax_process'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<footer class="footer-main simplified-footer">
+  <div class="content-body footer-wraper">
+    <div class="footer-box">
+      <div class="footer-content">
+        <div class="copyright-line">
+          Powered by <a href="https://gohugo.io/" target="_blank">Hugo</a> © 2026 See Hiong. All rights reserved.
+        </div>
+        <div class="social-links">
+          
+            <a href="https://github.com/seehiong" target="_blank" title="GitHub" class="social-link" aria-label="GitHub">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            </a>
+          
+          
+            <a href="https://www.linkedin.com/in/seehiong/" target="_blank" title="LinkedIn" class="social-link" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+            </a>
+          
+          
+            <a href="/index.xml" target="_blank" title="RSS" class="social-link" aria-label="RSS Feed">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6.503 20.752c0 1.794-1.456 3.248-3.251 3.248-1.796 0-3.252-1.454-3.252-3.248 0-1.794 1.456-3.248 3.252-3.248 1.795.001 3.251 1.454 3.251 3.248zm-6.503-12.572v4.811c6.05.062 10.96 4.966 11.022 11.009h4.817c-.062-8.71-7.118-15.758-15.839-15.82zm0-3.368c10.58.046 19.152 8.594 19.183 19.188h4.817c-.03-13.231-10.755-23.954-24-24v4.812z"/></svg>
+            </a>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+        <script src="/js/animation.js" defer></script>
+    
+        <script src="/js/code-copy.js" defer></script>
+    
+        <script src="/js/scroll-header.js" defer></script>
+       
+  </body>
+</html>
