@@ -32,7 +32,7 @@
   <meta itemprop="description" content="A technical walkthrough of Seahill Atlas, an offline-first PWA for organizing school holiday and travel photos on an interactive map—keeping all originals locally in IndexedDB, away from cloud uploads and AI training, with gzip-compressed .atlas trip syncing between mobile and PC.">
   <meta itemprop="datePublished" content="2026-12-05T10:00:00+08:00">
   <meta itemprop="dateModified" content="2026-12-05T10:00:00+08:00">
-  <meta itemprop="wordCount" content="1223">
+  <meta itemprop="wordCount" content="1263">
   <meta itemprop="keywords" content="PWA,IndexedDB,React,Leaflet,MapLibre,Offline-First,Privacy,Travel"><title>Seahill Atlas: Private Travel Photo Map | See Hiong&#39;s Blog</title>
 
     <link rel="canonical" href="https://seehiong.github.io/posts/2026/12/seahill-atlas-private-travel-photo-map/">
@@ -259,26 +259,47 @@
 
 
 
-<div class="code-block-wrapper">
-  <pre tabindex="0"><code class="language-mermaid" data-lang="mermaid">flowchart LR
-  A[&#34;Photo Import / Camera&#34;] --&gt; B[&#34;EXIF Parsing (exifr)&#34;]
-  A --&gt; C[&#34;WebP Derivatives&#34;]
-  B --&gt; D[&#34;IndexedDB (Originals + Metadata)&#34;]
-  C --&gt; D
-  D --&gt; E[&#34;React UI (Albums &amp; Gallery)&#34;]
-  D --&gt; F[&#34;Leaflet (2D Map) &amp; MapLibre GL (3D)&#34;]
-  D --&gt; G[&#34;Trip / Library Export (.atlas)&#34;]
-  G --&gt; H[&#34;Desktop Import &amp; Merge&#34;]</code></pre>
-  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
-      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
-    </svg>
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
-      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-    </svg>
-    <span class="copy-text">Copy</span>
-  </button>
-</div><ul>
+
+  
+  
+
+  
+    
+    
+    <script src="/js/plantuml-bundle.6a8276b7a4f6ba2161545379939a85839f01e6cb3d0afd36cdd36a5d32bde30c.js" defer></script>
+    
+  
+
+
+<span id="plantuml-seahill-atlas-architecture" style="display:none;">
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam rectangle {
+  RoundCorner 10
+}
+
+rectangle &#34;Photo Import / Camera&#34; as A
+rectangle &#34;EXIF Parsing (exifr)&#34; as B
+rectangle &#34;WebP Derivatives&#34; as C
+database &#34;IndexedDB\n(Originals &#43; Metadata)&#34; as D
+rectangle &#34;React UI\n(Albums &amp; Gallery)&#34; as E
+rectangle &#34;Leaflet (2D Map) &amp;\nMapLibre GL (3D)&#34; as F
+rectangle &#34;Trip / Library Export\n(.atlas)&#34; as G
+rectangle &#34;Desktop Import &amp; Merge&#34; as H
+
+A --&gt; B
+A --&gt; C
+B --&gt; D
+C --&gt; D
+D --&gt; E
+D --&gt; F
+D --&gt; G
+G --&gt; H
+@enduml
+</span>
+<img class="plantuml" id="plantuml-seahill-atlas-architecture" alt="Seahill Atlas Architecture" style="display: block; margin: 1.5em auto; background-color: var(--bg-secondary); min-height: 50px; border: 1px solid var(--border-color);">
+<ul>
 <li><strong>React + Vite:</strong> UI state, trip albums, photo gallery, and waypoint editing.</li>
 <li><strong>Leaflet:</strong> 2D photo mapping, route polylines, and interactive pin popups.</li>
 <li><strong>MapLibre GL:</strong> 3D terrain exploration around geotagged stops.</li>
