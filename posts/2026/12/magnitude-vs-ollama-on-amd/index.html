@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head><head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <link rel="icon" href="/images/favicon.ico">
+    
+
+    <meta property="og:url" content="https://seehiong.github.io/posts/2026/12/magnitude-vs-ollama-on-amd/">
+  <meta property="og:site_name" content="See Hiong&#39;s Blog">
+  <meta property="og:title" content="Magnitude vs Ollama on AMD">
+  <meta property="og:description" content="A hands-on comparison of Magnitude and Ollama on my GMKtec EVO-X2, with Qwen4 benchmarks over Vulkan, LAN serving, and a slow experiment loading a model larger than usable memory.">
+  <meta property="og:locale" content="en">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-12-12T10:00:00+08:00">
+    <meta property="article:modified_time" content="2026-12-12T10:00:00+08:00">
+    <meta property="article:tag" content="AI">
+    <meta property="article:tag" content="Homelab">
+    <meta property="article:tag" content="Local LLM">
+    <meta property="article:tag" content="Magnitude">
+    <meta property="article:tag" content="Ollama">
+    <meta property="article:tag" content="Qwen4">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Magnitude vs Ollama on AMD">
+  <meta name="twitter:description" content="A hands-on comparison of Magnitude and Ollama on my GMKtec EVO-X2, with Qwen4 benchmarks over Vulkan, LAN serving, and a slow experiment loading a model larger than usable memory.">
+
+  <meta itemprop="name" content="Magnitude vs Ollama on AMD">
+  <meta itemprop="description" content="A hands-on comparison of Magnitude and Ollama on my GMKtec EVO-X2, with Qwen4 benchmarks over Vulkan, LAN serving, and a slow experiment loading a model larger than usable memory.">
+  <meta itemprop="datePublished" content="2026-12-12T10:00:00+08:00">
+  <meta itemprop="dateModified" content="2026-12-12T10:00:00+08:00">
+  <meta itemprop="wordCount" content="3861">
+  <meta itemprop="keywords" content="AI,Homelab,Local LLM,Magnitude,Ollama,Qwen4,AMD,Strix Halo,Vulkan,Benchmark"><title>Magnitude vs Ollama on AMD | See Hiong&#39;s Blog</title>
+
+    <link rel="canonical" href="https://seehiong.github.io/posts/2026/12/magnitude-vs-ollama-on-amd/">
+
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    
+      
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-5PNPM4HWQ0"></script>
+      <script>
+        var doNotTrack = false;
+        if ( false ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-5PNPM4HWQ0');
+        }
+      </script>
+    
+    <link rel="stylesheet" href="/css/variables.css">
+    
+    <link rel="stylesheet" href="/css/base.css">
+    
+    <link rel="stylesheet" href="/css/layout.css">
+    
+    <link rel="stylesheet" href="/css/header.css">
+    
+    <link rel="stylesheet" href="/css/header.css">
+    
+    <link rel="stylesheet" href="/css/cards.css">
+    
+    <link rel="stylesheet" href="/css/content_elements.css">
+    
+    <link rel="stylesheet" href="/css/chroma.css">
+    
+    <link rel="stylesheet" href="/css/codeblocks.css">
+    
+    <link rel="stylesheet" href="/css/page_specific.css">
+    
+    <link rel="stylesheet" href="/css/shortcodes.css">
+    
+    <link rel="stylesheet" href="/css/components.css">
+    
+    <link rel="stylesheet" href="/css/animations.css">
+    
+    <link rel="stylesheet" href="/css/media_queries.css">
+    
+    <link rel="stylesheet" href="/css/quantum-theme.css">
+    
+
+    
+    <script>
+      (function() {
+        var theme = localStorage.getItem('theme');
+        var H = document.documentElement;
+        if (theme === 'dark-mode') {
+          H.classList.add('dark-mode');
+        } else if (theme === 'light-mode') {
+          H.classList.remove('dark-mode');
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          H.classList.add('dark-mode');
+        }
+      })();
+    </script>
+</head></head>
+  <body class="page-article"><nav class="nav">
+  <div class="nav-wrapper">
+    <div class="nav-content-wrapper">
+      <div class="nav-content">
+        <a href="/" class="nav-logo-link" title="See Hiong&#39;s Blog - Home">
+          <span class="nav-site-title">
+            <span class="nav-site-title__main">SEE HIONG’S</span>
+            <span class="nav-site-title__sub">BLOG</span>
+          </span>
+        </a>
+        <div class="nav-menu">
+          <div class="nav-item-wrapper">
+            
+            
+            <a href="/posts/" class="nav-item-content active">Archives</a>
+            
+          </div>
+          
+          
+          <div class="nav-item-wrapper">
+            <a href="/tags/" class="nav-item-content ">Tags</a>
+          </div>
+          <div class="nav-item-wrapper">
+            <a href="/about/" class="nav-item-content ">About</a>
+          </div>
+          <div class="nav-item-wrapper nav-search-toggle-wrapper">
+            <button id="nav-search-toggle" class="nav-item-button" aria-label="Toggle search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="nav-item-icon">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5A6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+              </svg>
+            </button>
+          </div>
+          
+          
+          <button id="theme-toggle" class="nav-item-button" aria-label="Toggle theme"></button> 
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const themeToggle = document.getElementById('theme-toggle');
+    const H = document.documentElement; 
+
+    if (H.classList.contains('dark-mode')) {
+      themeToggle.textContent = 'Light Mode';
+    } else {
+      themeToggle.textContent = 'Dark Mode';
+    }
+
+    themeToggle.addEventListener('click', function() {
+      H.classList.toggle('dark-mode');
+      if (H.classList.contains('dark-mode')) {
+        localStorage.setItem('theme', 'dark-mode');
+        themeToggle.textContent = 'Light Mode';
+      } else {
+        localStorage.setItem('theme', 'light-mode');
+        themeToggle.textContent = 'Dark Mode';
+      }
+    });
+  });
+</script><div id="content-wrapper">
+        <main class="container" id="main-content">
+<div class="main-content-area">
+  <article class="post-layout container">
+
+    <header class="post-header">
+      <h1 class="post-title">Magnitude vs Ollama on AMD</h1>
+
+      <div class="post-meta">
+        <span class="post-meta__date">
+          <time datetime="2026-12-12T10:00:00&#43;08:00">December 12, 2026</time>
+        </span>
+
+        
+          <span class="post-meta__author">Written by See Hiong</span>
+        
+
+        
+          <span class="post-meta__tags">
+            In:
+            
+              <a href="/tags/ai">AI</a>
+            
+              , <a href="/tags/homelab">Homelab</a>
+            
+              , <a href="/tags/local-llm">Local LLM</a>
+            
+              , <a href="/tags/magnitude">Magnitude</a>
+            
+              , <a href="/tags/ollama">Ollama</a>
+            
+              , <a href="/tags/qwen4">Qwen4</a>
+            
+              , <a href="/tags/amd">AMD</a>
+            
+              , <a href="/tags/strix-halo">Strix Halo</a>
+            
+              , <a href="/tags/vulkan">Vulkan</a>
+            
+              , <a href="/tags/benchmark">Benchmark</a>
+            
+          </span>
+        
+
+        
+      </div>
+    </header>
+
+    
+      
+      
+      <div class="post-cover-container post-cover--artistic-blur-wrapper">
+        
+          <div class="post-cover-blur-background" style="--bg-image: url('/images/magnitude/cover.png');"></div>
+          <img src="/images/magnitude/cover.png" alt="Magnitude vs Ollama on AMD cover image" class="post-cover-image post-cover-image--artistic-blur">
+        
+      </div>
+    
+
+    <section class="post-content">
+      <p>In my 
+
+
+
+
+
+
+  <a href="/posts/2026/04/self-hosting-signoz-observability-with-litellm/" >SigNoz post</a>
+, Ollama on my host PC was the inference backend for the homelab. For this test, I moved the experiment to my GMKtec EVO-X2 and compared Ollama with 
+
+
+
+
+
+
+  <a href="https://github.com/magnitudedev/magnitude" target="_blank" rel="noopener noreferrer" >Magnitude</a>
+, a local inference runtime with hardware-aware model recommendations and OpenAI- and Anthropic-compatible endpoints.</p>
+<p>I wanted to see how Magnitude fits into my local AI workflow: how it compares with Ollama on the same AMD hardware, what it takes to serve models over my LAN, and whether its SSD streaming feature is useful in practice.</p>
+<h2 id="hardware-and-expectations">Hardware and Expectations</h2>
+<table>
+  <thead>
+      <tr>
+          <th>Component</th>
+          <th>Specification</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Machine</td>
+          <td>GMKtec NucBox EVO-X2</td>
+      </tr>
+      <tr>
+          <td>Processor</td>
+          <td>AMD Ryzen AI MAX+ 395</td>
+      </tr>
+      <tr>
+          <td>GPU</td>
+          <td>Radeon 8060S</td>
+      </tr>
+      <tr>
+          <td>Memory</td>
+          <td>128 GB installed / 123 GB usable unified memory</td>
+      </tr>
+      <tr>
+          <td>GPU acceleration</td>
+          <td>Vulkan</td>
+      </tr>
+      <tr>
+          <td>Operating system</td>
+          <td>Ubuntu 26.04</td>
+      </tr>
+      <tr>
+          <td>Storage</td>
+          <td>NVMe SSD (model and rated speed not recorded)</td>
+      </tr>
+  </tbody>
+</table>
+<p>This is the same GMKtec EVO-X2 running Ubuntu 26.04 that I used in my 
+
+
+
+
+
+
+  <a href="/posts/2026/08/running-llama.cpp-on-amd-strix-halo/" >llama.cpp Strix Halo post</a>
+. Magnitude reported 123 GB of usable unified memory. I did not record the driver or Vulkan versions, or the SSD model and rated speed, during this test.</p>
+<h2 id="results-at-a-glance">Results at a Glance</h2>
+<p>On this machine, Magnitude generated faster on the short prompt (62.6 vs 53.7 tokens/s), while the two runtimes were close on the longer prompt (48.0 vs 50.1 tokens/s). Those are single-run observations with different quantisation formats and context settings, not a general ranking. Magnitude also ran a 137 GB model by streaming part of its weights from SSD, but only at about 4.7 tokens/s and with a 16K context.</p>
+<table>
+  <thead>
+      <tr>
+          <th>Consideration</th>
+          <th>Magnitude in this test</th>
+          <th>Ollama in this test</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Initial setup</td>
+          <td>More involved: source build plus native host</td>
+          <td>Simpler workflow on this machine</td>
+      </tr>
+      <tr>
+          <td>Model selection</td>
+          <td>Hardware-aware recommendations available</td>
+          <td>I selected the model manually</td>
+      </tr>
+      <tr>
+          <td>Model discovery</td>
+          <td>Detected existing Ollama and Hugging Face directories</td>
+          <td>Native model library and local model workflow</td>
+      </tr>
+      <tr>
+          <td>LAN inference</td>
+          <td>OpenAI-compatible endpoint tested</td>
+          <td>OpenAI-compatible endpoint already in use</td>
+      </tr>
+      <tr>
+          <td>Speculative decoding</td>
+          <td>DFlash2 enabled for tested Qwen4 setup</td>
+          <td>Configuration-dependent; not enabled in this comparison</td>
+      </tr>
+      <tr>
+          <td>SSD weight streaming</td>
+          <td>Tested with one 137 GB community model; slow and experimental here</td>
+          <td>Not tested in this comparison</td>
+      </tr>
+      <tr>
+          <td>AMD Vulkan</td>
+          <td>Worked on the tested hardware</td>
+          <td>Worked on the tested hardware</td>
+      </tr>
+      <tr>
+          <td>Resource use</td>
+          <td>About 41 GB for Qwen4 at 1M context</td>
+          <td>About 24 GB for Qwen4 at 256K context</td>
+      </tr>
+  </tbody>
+</table>
+<p>These are observations from this specific setup, not a feature-by-feature statement about every release or configuration. Magnitude&rsquo;s 48% frontier score shown below is a catalogue estimate based on its stated methodology, not a direct Epoch AI evaluation of my quantised build.</p>
+<hr>
+<h2 id="setup">Setup</h2>
+<h3 id="cloning-and-installing">Cloning and Installing</h3>
+<p>Magnitude uses 
+
+
+
+
+
+
+  <a href="https://bun.sh/" target="_blank" rel="noopener noreferrer" >Bun</a>
+ as its package manager (the repo pins <code>bun@1.4.2</code>; I used 1.4.4 without issues).</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="nb">cd</span> ~/github
+</span></span><span class="line"><span class="cl">git clone https://github.com/magnitudedev/magnitude
+</span></span><span class="line"><span class="cl"><span class="nb">cd</span> magnitude
+</span></span><span class="line"><span class="cl">bun install
+</span></span><span class="line"><span class="cl">bun run dev:version</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+<div class="admonition note">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1s1 .45 1 1v4c0 .55-.45 1-1 1zm1-8h-2V7h2v2z"/>
+    </svg>
+    <span class="admonition-title">Note</span>
+  </div>
+  <div class="admonition-content">
+    <code>bun run bootstrap</code> tries to initialise git submodules and fails with <code>No url found for submodule path 'inference/native/llama-cpp-rs' in .gitmodules</code>, because the repo has the submodule entry but no <code>.gitmodules</code> file. It is safe to skip for this setup.
+  </div>
+</div>
+<h3 id="building-the-engine">Building the Engine</h3>
+<p>The first <code>bun run dev</code> compiles the Rust inference engine. On my machine this took about <strong>12 minutes</strong>:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev
+</span></span><span class="line"><span class="cl"><span class="c1"># ...</span>
+</span></span><span class="line"><span class="cl"><span class="c1">#     Finished `dev` profile [unoptimized + debuginfo] target(s) in 12m 04s</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># [dev] Using ICN: /home/pi/github/magnitude/inference/target/development/installation.json</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>You will see a wall of Rust <code>dead_code</code> and <code>unused_imports</code> warnings. They are harmless, and <code>cargo fix</code> will not work from the repo root anyway since the Cargo workspace lives under <code>inference/</code>.</p>
+<h3 id="building-the-native-host">Building the Native Host</h3>
+<p>Running <code>bun run dev serve</code> then failed with:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <pre tabindex="0"><code>Cannot load native host: ResolveMessage: Cannot find module
+&#39;.../packages/daemon-management/dist/native/linux-x64/desktop-host.node&#39;</code></pre>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>The native add-on that manages the service process is not built by <code>bun install</code> or by the engine build. It has its own script:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun packages/daemon-management/scripts/build-native.ts</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>This produces <code>desktop-host.node</code> (and a <code>magnitude-command</code> helper) under <code>packages/daemon-management/dist/native/linux-x64/</code>.</p>
+<h3 id="starting-the-service">Starting the Service</h3>
+
+<div class="admonition tip">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6A4.01 4.01 0 0 1 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.06-2.15 3.9z"/>
+    </svg>
+    <span class="admonition-title">Tip</span>
+  </div>
+  <div class="admonition-content">
+    <p><code>bun run dev &lt;command&gt;</code> passes everything after <code>dev</code> to the CLI <em>together with</em> the engine you just built. <code>bun run dev:client &lt;command&gt;</code> skips the Rust build check entirely, so it is quicker and quieter — but it only talks to an already running service.</p>
+<p>So: start the service once with <code>bun run dev serve</code>, then use <code>bun run dev:client ...</code> for everything else.</p>
+
+  </div>
+</div>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># Terminal 1</span>
+</span></span><span class="line"><span class="cl">bun run dev serve
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Terminal 2</span>
+</span></span><span class="line"><span class="cl">bun run dev:client hardware</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+
+
+
+
+
+<div class="code-block-wrapper">
+  <pre tabindex="0"><code>NucBox EVO-X2 · AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+  Linux · x86-64 · CPU inference on 16 cores, 32 logical CPUs
+  123 GB unified memory · Vulkan GPU acceleration · in use
+
+Memory
+  Unified memory
+  24 GB / 123 GB used
+  Free          98 GB</code></pre>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>Magnitude picks up the Radeon 8060S through <strong>Vulkan</strong>, so models run on the iGPU over the shared memory pool rather than on CPU only.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/magnitude/magnitude-hardware.png"   alt="magnitude-hardware" class="sc-image sc-image-default"
+       >
+
+
+<hr>
+<h2 id="choosing-a-model">Choosing a Model</h2>
+<p>The 
+
+
+
+
+
+
+  <a href="https://magnitude.dev/models" target="_blank" rel="noopener noreferrer" >Magnitude model catalogue</a>
+ presents &ldquo;% of frontier&rdquo; as an estimate based on its methodology and the Epoch AI Capabilities Index; it is not a direct evaluation of my selected or quantised build. More useful for choosing what to run here is asking Magnitude to estimate each model against the local hardware:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models recommend</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>The top of the list for my machine:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Model</th>
+          <th>Intelligence</th>
+          <th>Size (chosen quant)</th>
+          <th>Speed</th>
+          <th>Context</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Qwen3.8 27B</td>
+          <td>48%</td>
+          <td>12.2 GB (2-bit)</td>
+          <td>~19 tok/s</td>
+          <td>256K</td>
+      </tr>
+      <tr>
+          <td><strong>Qwen4 35B-A3B</strong></td>
+          <td><strong>48%</strong></td>
+          <td>36.8 GB (2-bit)</td>
+          <td><strong>~58 tok/s</strong></td>
+          <td><strong>1M</strong></td>
+      </tr>
+      <tr>
+          <td>Muse Glimmer 30B</td>
+          <td>35%</td>
+          <td>19.6 GB (4-bit)</td>
+          <td>~19 tok/s</td>
+          <td>128K</td>
+      </tr>
+      <tr>
+          <td>Inkling 2 Mini</td>
+          <td>33%</td>
+          <td>11.4 GB (2-bit)</td>
+          <td>~41 tok/s</td>
+          <td>1M</td>
+      </tr>
+      <tr>
+          <td>Qwen3.6 35B-A3B</td>
+          <td>32%</td>
+          <td>13.9 GB (2-bit)</td>
+          <td>~63 tok/s</td>
+          <td>256K</td>
+      </tr>
+  </tbody>
+</table>
+<p>Qwen4 35B-A3B is the clear pick: same score as the dense Qwen3.8 27B, but as a Mixture-of-Experts model with only <strong>3B active parameters</strong> it is about three times faster, with a 1M context.</p>
+<p>Magnitude defaulted to the 2-bit quant. With plenty of memory to spare, I chose the <strong>4-bit NVFP4</strong> build instead (45.6 GB, ~52 tok/s) — 4-bit typically keeps noticeably more quality than 2-bit, at roughly 10% lower generation speed.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/magnitude/magnitude-recommend.png"   alt="magnitude-recommend" class="sc-image sc-image-default"
+       >
+
+
+
+<div class="admonition note">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1s1 .45 1 1v4c0 .55-.45 1-1 1zm1-8h-2V7h2v2z"/>
+    </svg>
+    <span class="admonition-title">Note</span>
+  </div>
+  <div class="admonition-content">
+    Magnitude also discovers models you already have. It scanned my Ollama folder (<code>/usr/share/ollama/.ollama/models</code>) and Hugging Face cache, and listed them in <code>models list</code> without downloading anything. <code>bun run dev:client models folders list</code> shows every location it watches.
+  </div>
+</div>
+<h3 id="making-room">Making Room</h3>
+<p>My first download stalled at 7%. The root disk was at <strong>96%</strong> with only 43 GB free — not enough for a 45.6 GB model. Downloads go to <code>~/.magnitude-desktop-dev/models/hub/</code> for the dev build (<code>~/.magnitude/models</code> for a normal install).</p>
+<p>Clearing package caches freed most of the space:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">ollama rm qwen3.8:27b   <span class="c1"># 17.7 GB, same score as Qwen4 but slower</span>
+</span></span><span class="line"><span class="cl">uv cache clean          <span class="c1"># 81.4 GiB</span>
+</span></span><span class="line"><span class="cl">pip cache purge         <span class="c1"># 28.7 GB</span>
+</span></span><span class="line"><span class="cl">df -h ~
+</span></span><span class="line"><span class="cl"><span class="c1"># /dev/nvme1n1p4  936G  714G  175G  81% /</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><h3 id="downloading-and-loading">Downloading and Loading</h3>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models pull hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># check progress</span>
+</span></span><span class="line"><span class="cl">bun run dev:client models show hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">bun run dev:client models load hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p><code>models show</code> gives a useful breakdown once installed: <strong>41.3 GB</strong> in memory (weights 25.5 GB, 1M context 12.5 GB, overhead 3.3 GB), plus a bundled <strong>DFlash2</strong> drafter for speculative decoding.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/magnitude/magnitude-model-show.png"   alt="magnitude-model-show" class="sc-image sc-image-default"
+       >
+
+
+<hr>
+<h2 id="serving-it-to-the-lan">Serving It to the LAN</h2>
+<p>I wanted other PCs on my network to use this model the same way they use Ollama today.</p>
+<h3 id="1-enable-network-access">1. Enable Network Access</h3>
+<p>The dev build reads <code>~/.magnitude-desktop-dev/config.json</code> (a normal install uses <code>~/.magnitude/config.json</code>). I added a <code>network</code> block with a randomly generated key:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">openssl rand -hex <span class="m">32</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;network&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;enabled&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;apiKey&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;your-64-char-random-key&gt;&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>Leaving out <code>network.bind</code> serves every interface. Only the inference endpoints (<code>/inference/v1</code> and <code>/inference/anthropic</code>) are exposed; the browser app and <code>/rpc</code> stay loopback-only. Keep this endpoint on a trusted network behind its API key and firewall. Do not expose it directly to the public internet; use a properly secured VPN or authenticated reverse proxy for remote access.</p>
+<h3 id="2-run-as-a-systemd-user-service">2. Run as a systemd User Service</h3>
+<p><code>~/.config/systemd/user/magnitude.service</code> (the <code>/home/pi</code> paths below and the <code>PATH</code> are specific to my machine; adjust them to your account and installation):</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ini" data-lang="ini"><span class="line"><span class="cl"><span class="k">[Unit]</span>
+</span></span><span class="line"><span class="cl"><span class="na">Description</span><span class="o">=</span><span class="s">Magnitude local inference (dev build)</span>
+</span></span><span class="line"><span class="cl"><span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">[Service]</span>
+</span></span><span class="line"><span class="cl"><span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">/home/pi/github/magnitude</span>
+</span></span><span class="line"><span class="cl"><span class="na">Environment</span><span class="o">=</span><span class="s">PATH=/home/pi/.local/bin:/home/pi/.bun/bin:/opt/rocm/bin:/home/pi/miniforge3/bin:/usr/local/bin:/usr/bin:/bin</span>
+</span></span><span class="line"><span class="cl"><span class="na">ExecStart</span><span class="o">=</span><span class="s">/home/pi/.bun/bin/bun run dev serve</span>
+</span></span><span class="line"><span class="cl"><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+</span></span><span class="line"><span class="cl"><span class="na">RestartSec</span><span class="o">=</span><span class="s">5</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">[Install]</span>
+</span></span><span class="line"><span class="cl"><span class="na">WantedBy</span><span class="o">=</span><span class="s">default.target</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+<div class="admonition warning">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+    </svg>
+    <span class="admonition-title">Warning</span>
+  </div>
+  <div class="admonition-content">
+    Make the service&rsquo;s <code>PATH</code> match your interactive shell (<code>echo $PATH</code>). My first version left out <code>/opt/rocm/bin</code> and conda, and Cargo treated that as a changed build environment — triggering another full 12-minute engine rebuild. Worse, the terminal and the service would then keep invalidating each other&rsquo;s builds.
+  </div>
+</div>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">sudo loginctl enable-linger pi              <span class="c1"># keep running without a login session</span>
+</span></span><span class="line"><span class="cl">systemctl --user daemon-reload
+</span></span><span class="line"><span class="cl">systemctl --user <span class="nb">enable</span> --now magnitude
+</span></span><span class="line"><span class="cl">journalctl --user -u magnitude -f           <span class="c1"># logs</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+<div class="admonition warning">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+    </svg>
+    <span class="admonition-title">Warning</span>
+  </div>
+  <div class="admonition-content">
+    Stop any foreground <code>bun run dev serve</code> first and make sure it is really gone (<code>ss -ltnp | grep 11101</code>). Ctrl+C left a child <code>serve</code> process holding port 11101 for me, so the service silently kept the old loopback-only config.
+  </div>
+</div>
+<h3 id="3-open-the-firewall">3. Open the Firewall</h3>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">sudo ufw allow from 192.168.68.0/24 to any port <span class="m">11101</span> proto tcp</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>I also reserved the machine&rsquo;s IP (<code>192.168.68.120</code>) on the router.</p>
+<h3 id="4-verify">4. Verify</h3>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">ss -ltnp <span class="p">|</span> grep <span class="m">11101</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># LISTEN 0  512  *:11101  *:*  users:((&#34;bun&#34;,pid=117734,fd=8))</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">curl -s -o /dev/null -w <span class="s2">&#34;%{http_code}\n&#34;</span> http://192.168.68.120:11101/inference/v1/models
+</span></span><span class="line"><span class="cl"><span class="c1"># 401   &lt;- no key, rejected</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">curl http://192.168.68.120:11101/inference/v1/chat/completions <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  -H <span class="s2">&#34;Authorization: Bearer </span><span class="nv">$KEY</span><span class="s2">&#34;</span> <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  -H <span class="s2">&#34;Content-Type: application/json&#34;</span> <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  -d <span class="s1">&#39;{&#34;model&#34;:&#34;hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf&#34;,
+</span></span></span><span class="line"><span class="cl"><span class="s1">       &#34;messages&#34;:[{&#34;role&#34;:&#34;user&#34;,&#34;content&#34;:&#34;Reply with one word: hello&#34;}],
+</span></span></span><span class="line"><span class="cl"><span class="s1">       &#34;max_tokens&#34;:10,&#34;chat_template_kwargs&#34;:{&#34;enable_thinking&#34;:false}}&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># {&#34;id&#34;:&#34;chatcmpl-icn-1&#34;,&#34;object&#34;:&#34;chat.completion&#34;,...,&#34;content&#34;:&#34;Hello&#34;...}</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+<div class="admonition note">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1s1 .45 1 1v4c0 .55-.45 1-1 1zm1-8h-2V7h2v2z"/>
+    </svg>
+    <span class="admonition-title">Note</span>
+  </div>
+  <div class="admonition-content">
+    <p>The Magnitude docs mention port <code>10100</code>; the dev build runs on <strong><code>11101</code></strong>. Also note the <code>/inference</code> prefix — <code>/v1/chat/completions</code> on its own returns 404.</p>
+<p>After a restart <code>status</code> shows <code>Active model: None</code>, but the first request loads Qwen4 automatically.</p>
+
+  </div>
+</div>
+<p>Clients on the LAN need:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Setting</th>
+          <th>Value</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Base URL</td>
+          <td><code>http://192.168.68.120:11101/inference/v1</code></td>
+      </tr>
+      <tr>
+          <td>API key</td>
+          <td><code>network.apiKey</code> from the config file</td>
+      </tr>
+      <tr>
+          <td>Model</td>
+          <td><code>hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf</code></td>
+      </tr>
+  </tbody>
+</table>
+<hr>
+<h2 id="magnitude-vs-ollama">Magnitude vs Ollama</h2>
+<p>I also had Ollama&rsquo;s <code>qwen4</code> (Q4_K_M, 4-bit) on the same machine, so I compared the two with identical prompts, <code>temperature: 0</code> and thinking disabled, through each server&rsquo;s OpenAI-compatible streaming endpoint.</p>
+<h3 id="results">Results</h3>
+<table>
+  <thead>
+      <tr>
+          <th></th>
+          <th><strong>Magnitude (NVFP4)</strong></th>
+          <th><strong>Ollama (Q4_K_M)</strong></th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Short prompt → 512 tokens</td>
+          <td><strong>62.6 tok/s</strong></td>
+          <td>53.7 tok/s</td>
+      </tr>
+      <tr>
+          <td>10K-token prompt → 256 tokens</td>
+          <td>48.0 tok/s</td>
+          <td><strong>50.1 tok/s</strong></td>
+      </tr>
+      <tr>
+          <td>Time to first token (10K prompt)</td>
+          <td>10.2 s</td>
+          <td>10.1 s</td>
+      </tr>
+      <tr>
+          <td>Time to first token (short)</td>
+          <td>0.19 s</td>
+          <td>0.14 s</td>
+      </tr>
+      <tr>
+          <td>Reasoning questions</td>
+          <td><strong>7/8</strong></td>
+          <td>5/8</td>
+      </tr>
+      <tr>
+          <td>Coding tasks (executed tests)</td>
+          <td>4/4</td>
+          <td>4/4</td>
+      </tr>
+      <tr>
+          <td>Memory while loaded</td>
+          <td>~41 GB (1M ctx)</td>
+          <td>~24 GB (256K ctx)</td>
+      </tr>
+  </tbody>
+</table>
+<ul>
+<li><strong>Speed</strong>: Magnitude is about <strong>17% faster</strong> on short-prompt generation, likely thanks to the DFlash2 drafter. With the longer prompt, generation was similar in this one run. The script records time to first token (TTFT), not a separate prefill tokens-per-second measurement, so the similar TTFT values should not be read as a direct prefill-speed comparison.</li>
+<li><strong>Quality</strong>: both passed every coding task. Ollama answered <code>Tuesday</code> for &ldquo;100 days after Thursday&rdquo; and counted 3 r&rsquo;s in &ldquo;strawberry raspberry&rdquo; (it is 6). Both got <code>17*23 + 144/12</code> wrong (403). Eight questions are far too small a sample to support a model-quality ranking, so I treat these only as prompt-level observations and make no claim that either runtime produced better answers.</li>
+<li><strong>Memory</strong>: Ollama uses much less, mostly because it loads a 256K context versus Magnitude&rsquo;s 1M.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+  
+  
+
+
+
+
+
+  <img src="/images/magnitude/magnitude-vs-ollama.svg"   alt="Single-run generation speed comparison: Magnitude reaches 62.6 tokens per second on the short prompt and Ollama reaches 53.7; on the 10K-token prompt Magnitude reaches 48.0 and Ollama 50.1. The runtimes used different quantisation formats and context lengths." class="sc-image sc-image-default"
+       >
+
+
+<h3 id="benchmark-code-and-prompts">Benchmark Code and Prompts</h3>
+<p>The script streams each request, timing the first token and generation phase separately, and uses the server&rsquo;s own <code>usage</code> for token counts. Each speed prompt was run once; results can vary with thermal state, background load, cache state, and other factors. The two tests also use different quantisation formats (NVFP4 and Q4_K_M), which are not directly equivalent. Coding answers are extracted from a code block and run in a separate Python subprocess against predefined assertions. This is a functional test harness, not a security sandbox: generated code still runs with the current user&rsquo;s operating-system permissions.</p>
+
+<details class="details-shortcode " >
+  <summary class="details-shortcode__summary">
+    Show full benchmark script (cmp.py)
+  </summary>
+  <div class="details-shortcode__content">
+    
+    
+    
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">json</span><span class="o">,</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">urllib.request</span><span class="o">,</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">re</span><span class="o">,</span> <span class="nn">subprocess</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">KEY</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">&#34;/home/pi/.magnitude-desktop-dev/config.json&#34;</span><span class="p">))[</span><span class="s2">&#34;network&#34;</span><span class="p">][</span><span class="s2">&#34;apiKey&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="n">MAG</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&#34;http://127.0.0.1:11101/inference/v1/chat/completions&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">       <span class="s2">&#34;hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">       <span class="p">{</span><span class="s2">&#34;Authorization&#34;</span><span class="p">:</span> <span class="s2">&#34;Bearer &#34;</span> <span class="o">+</span> <span class="n">KEY</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">       <span class="p">{</span><span class="s2">&#34;chat_template_kwargs&#34;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&#34;enable_thinking&#34;</span><span class="p">:</span> <span class="kc">False</span><span class="p">}})</span>
+</span></span><span class="line"><span class="cl"><span class="n">OLL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&#34;http://127.0.0.1:11434/v1/chat/completions&#34;</span><span class="p">,</span> <span class="s2">&#34;qwen4&#34;</span><span class="p">,</span> <span class="p">{},</span>
+</span></span><span class="line"><span class="cl">       <span class="p">{</span><span class="s2">&#34;reasoning_effort&#34;</span><span class="p">:</span> <span class="s2">&#34;none&#34;</span><span class="p">})</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">call</span><span class="p">(</span><span class="n">srv</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="n">url</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="n">srv</span>
+</span></span><span class="line"><span class="cl">    <span class="n">body</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;model&#34;</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="s2">&#34;messages&#34;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&#34;role&#34;</span><span class="p">:</span> <span class="s2">&#34;user&#34;</span><span class="p">,</span> <span class="s2">&#34;content&#34;</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}],</span>
+</span></span><span class="line"><span class="cl">            <span class="s2">&#34;max_tokens&#34;</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">&#34;temperature&#34;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&#34;stream&#34;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="s2">&#34;stream_options&#34;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&#34;include_usage&#34;</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span> <span class="o">**</span><span class="n">extra</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span>
+</span></span><span class="line"><span class="cl">                                 <span class="p">{</span><span class="s2">&#34;content-type&#34;</span><span class="p">:</span> <span class="s2">&#34;application/json&#34;</span><span class="p">,</span> <span class="o">**</span><span class="n">h</span><span class="p">})</span>
+</span></span><span class="line"><span class="cl">    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">first</span> <span class="o">=</span> <span class="kc">None</span><span class="p">;</span> <span class="n">usage</span> <span class="o">=</span> <span class="kc">None</span><span class="p">;</span> <span class="n">text</span> <span class="o">=</span> <span class="s2">&#34;&#34;</span><span class="p">;</span> <span class="n">rs</span> <span class="o">=</span> <span class="s2">&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">900</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&#34;data:&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">line</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&#34;[DONE]&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">            <span class="k">continue</span>
+</span></span><span class="line"><span class="cl">        <span class="n">d</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="mi">5</span><span class="p">:])</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;usage&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">            <span class="n">usage</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">&#34;usage&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;choices&#34;</span><span class="p">,</span> <span class="p">[]):</span>
+</span></span><span class="line"><span class="cl">            <span class="n">dl</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;delta&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">            <span class="n">s</span> <span class="o">=</span> <span class="n">dl</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;content&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">r</span> <span class="o">=</span> <span class="n">dl</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;reasoning&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">dl</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;reasoning_content&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="p">(</span><span class="n">s</span> <span class="ow">or</span> <span class="n">r</span><span class="p">)</span> <span class="ow">and</span> <span class="n">first</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">                <span class="n">first</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">            <span class="n">text</span> <span class="o">+=</span> <span class="n">s</span><span class="p">;</span> <span class="n">rs</span> <span class="o">+=</span> <span class="n">r</span>
+</span></span><span class="line"><span class="cl">    <span class="n">t1</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">rs</span><span class="p">),</span> <span class="n">ttft</span><span class="o">=</span><span class="n">first</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="n">gen</span><span class="o">=</span><span class="n">t1</span> <span class="o">-</span> <span class="n">first</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="n">out</span><span class="o">=</span><span class="n">usage</span> <span class="ow">and</span> <span class="n">usage</span><span class="p">[</span><span class="s2">&#34;completion_tokens&#34;</span><span class="p">],</span>
+</span></span><span class="line"><span class="cl">                <span class="n">inp</span><span class="o">=</span><span class="n">usage</span> <span class="ow">and</span> <span class="n">usage</span><span class="p">[</span><span class="s2">&#34;prompt_tokens&#34;</span><span class="p">])</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">long</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&#34;long.txt&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()[:</span><span class="mi">40000</span><span class="p">]</span>   <span class="c1"># ~10K tokens of Magnitude docs</span>
+</span></span><span class="line"><span class="cl"><span class="n">speed</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;short&#34;</span><span class="p">,</span> <span class="s2">&#34;Write a Python function that parses a CSV file and returns column averages, with docstring and tests.&#34;</span><span class="p">,</span> <span class="mi">512</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">         <span class="p">(</span><span class="s2">&#34;long10k&#34;</span><span class="p">,</span> <span class="s2">&#34;Summarize this documentation in 5 bullets:</span><span class="se">\n</span><span class="s2">&#34;</span> <span class="o">+</span> <span class="n">long</span><span class="p">,</span> <span class="mi">256</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">Q</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;17*23+144/12&#34;</span><span class="p">,</span> <span class="s2">&#34;Compute 17*23 + 144/12. Answer with only the number.&#34;</span><span class="p">,</span> <span class="s2">&#34;403&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;primes&#34;</span><span class="p">,</span> <span class="s2">&#34;How many prime numbers are there below 100? Answer with only the number.&#34;</span><span class="p">,</span> <span class="s2">&#34;25&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;letters&#34;</span><span class="p">,</span> <span class="s2">&#34;How many times does the letter r appear in &#39;strawberry raspberry&#39;? Answer with only the number.&#34;</span><span class="p">,</span> <span class="s2">&#34;6&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;days&#34;</span><span class="p">,</span> <span class="s2">&#34;If today is Thursday, what day of the week is it 100 days from now? Answer with one word.&#34;</span><span class="p">,</span> <span class="s2">&#34;saturday&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;capital&#34;</span><span class="p">,</span> <span class="s2">&#34;What is the capital of Australia? One word.&#34;</span><span class="p">,</span> <span class="s2">&#34;canberra&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;seq&#34;</span><span class="p">,</span> <span class="s2">&#34;Next number in the sequence 2, 6, 12, 20, 30, ? Answer with only the number.&#34;</span><span class="p">,</span> <span class="s2">&#34;42&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;bat&#34;</span><span class="p">,</span> <span class="s2">&#34;A bat and ball cost $1.10 total; the bat costs $1.00 more than the ball. Ball price in cents? Only the number.&#34;</span><span class="p">,</span> <span class="s2">&#34;5&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">     <span class="p">(</span><span class="s2">&#34;sort&#34;</span><span class="p">,</span> <span class="s2">&#34;Sort these words alphabetically, comma separated, nothing else: pear, apple, mango, banana, cherry&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="s2">&#34;apple, banana, cherry, mango, pear&#34;</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">CODE</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;fizz&#34;</span><span class="p">,</span> <span class="s2">&#34;def fizzbuzz(n): returns list of strings for 1..n with Fizz/Buzz/FizzBuzz rules&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">         <span class="s2">&#34;assert fizzbuzz(15)[-1]==&#39;FizzBuzz&#39; and fizzbuzz(5)==[&#39;1&#39;,&#39;2&#39;,&#39;Fizz&#39;,&#39;4&#39;,&#39;Buzz&#39;]&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">        <span class="p">(</span><span class="s2">&#34;roman&#34;</span><span class="p">,</span> <span class="s2">&#34;def to_roman(n): convert int 1..3999 to Roman numeral string&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">         <span class="s2">&#34;assert to_roman(1994)==&#39;MCMXCIV&#39; and to_roman(3999)==&#39;MMMCMXCIX&#39; and to_roman(4)==&#39;IV&#39;&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">        <span class="p">(</span><span class="s2">&#34;lis&#34;</span><span class="p">,</span> <span class="s2">&#34;def lis(a): length of the longest strictly increasing subsequence of list a&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">         <span class="s2">&#34;assert lis([10,9,2,5,3,7,101,18])==4 and lis([])==0 and lis([7,7,7])==1&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">        <span class="p">(</span><span class="s2">&#34;brackets&#34;</span><span class="p">,</span> <span class="s2">&#34;def balanced(s): True if (), [], </span><span class="si">{}</span><span class="s2"> brackets in s are balanced, ignoring other chars&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">         <span class="s2">&#34;assert balanced(&#39;a(b[c]</span><span class="si">{d}</span><span class="s2">)&#39;) and not balanced(&#39;(]&#39;) and not balanced(&#39;((&#39;) and balanced(&#39;&#39;)&#34;</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">code_ok</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">test</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">&#34;```(?:python)?\n(.*?)```&#34;</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">src</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">m</span> <span class="k">else</span> <span class="n">text</span>
+</span></span><span class="line"><span class="cl">    <span class="n">r</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">&#34;-I&#34;</span><span class="p">,</span> <span class="s2">&#34;-c&#34;</span><span class="p">,</span> <span class="n">src</span> <span class="o">+</span> <span class="s2">&#34;</span><span class="se">\n</span><span class="s2">&#34;</span> <span class="o">+</span> <span class="n">test</span><span class="p">],</span>
+</span></span><span class="line"><span class="cl">                       <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">srv</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&#34;Magnitude&#34;</span><span class="p">,</span> <span class="n">MAG</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;Ollama&#34;</span><span class="p">,</span> <span class="n">OLL</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="p">,</span> <span class="s2">&#34;Say hi.&#34;</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>  <span class="c1"># warm-up</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;== </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">speed</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="n">r</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">tps</span> <span class="o">=</span> <span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">&#34;out&#34;</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">r</span><span class="p">[</span><span class="s2">&#34;gen&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;  </span><span class="si">{</span><span class="n">tag</span><span class="si">:</span><span class="s2">8</span><span class="si">}</span><span class="s2"> in=</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;inp&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> ttft=</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;ttft&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s out=</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;out&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">tps</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> tok/s&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ok</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">Q</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="n">r</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">g</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">&#34;text&#34;</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&#34;.&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">hit</span> <span class="o">=</span> <span class="n">g</span> <span class="o">==</span> <span class="n">a</span> <span class="ow">or</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="ow">and</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&#34;\d+&#34;</span><span class="p">,</span> <span class="n">g</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="p">[</span><span class="n">a</span><span class="p">])</span>
+</span></span><span class="line"><span class="cl">        <span class="n">ok</span> <span class="o">+=</span> <span class="n">hit</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="ow">not</span> <span class="n">hit</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;  WRONG </span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;text&#39;</span><span class="p">][:</span><span class="mi">60</span><span class="p">]</span><span class="si">!r}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">c</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">code_ok</span><span class="p">(</span><span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="p">,</span> <span class="s2">&#34;Write only the Python code, in one code block: &#34;</span> <span class="o">+</span> <span class="n">spec</span><span class="p">,</span> <span class="mi">700</span><span class="p">)[</span><span class="s2">&#34;text&#34;</span><span class="p">],</span> <span class="n">test</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">test</span> <span class="ow">in</span> <span class="n">CODE</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;  reasoning </span><span class="si">{</span><span class="n">ok</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">Q</span><span class="p">)</span><span class="si">}</span><span class="s2">  code </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">CODE</span><span class="p">)</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+  </div>
+</details>
+
+<details class="details-shortcode " >
+  <summary class="details-shortcode__summary">
+    Show raw output
+  </summary>
+  <div class="details-shortcode__content">
+    
+    
+    
+
+
+
+
+
+<div class="code-block-wrapper">
+  <pre tabindex="0"><code>== Magnitude
+  short    in=43 ttft=0.19s out=512 62.6 tok/s reasoning_chars=0
+  long10k  in=10269 ttft=10.16s out=256 48.0 tok/s reasoning_chars=0
+  WRONG 17*23+144/12: &#39;396&#39;
+  WRONG days: &#39;**Saturday**\n\n100 days ÷ 7 = 14 weeks and 2 days remainder. &#39;
+  reasoning 7/8  code 4/4
+== Ollama
+  short    in=43 ttft=0.14s out=512 53.7 tok/s reasoning_chars=0
+  long10k  in=10269 ttft=10.12s out=256 50.1 tok/s reasoning_chars=0
+  WRONG 17*23+144/12: &#39;391&#39;
+  WRONG letters: &#39;**3**&#39;
+  WRONG days: &#39;**Tuesday**\n\n100 days ÷ 7 = 14 weeks and 2 days remainder. T&#39;
+  reasoning 5/8  code 4/4</code></pre>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+  </div>
+</details>
+<h3 id="how-this-compares">How This Compares</h3>
+<p>There is no independent Magnitude vs Ollama comparison on Strix Halo that I could find, but the numbers line up with community results for the same model and chip:</p>
+<ul>
+<li><strong>Without speculative decoding</strong>, llama.cpp on Vulkan reaches about <strong>41 tok/s</strong>, with prefill peaking near <strong>920 tok/s</strong> (
+
+
+
+
+
+
+  <a href="https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle" target="_blank" rel="noopener noreferrer" >Zakaria Bouazza</a>
+).</li>
+<li><strong>With MTP</strong>, short prompts come back at <strong>56–65 tok/s</strong> (
+
+
+
+
+
+
+  <a href="https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle" target="_blank" rel="noopener noreferrer" >Zakaria Bouazza</a>
+, 
+
+
+
+
+
+
+  <a href="https://smithiii.co/how-to/qwen4-35b-a3b-strix-halo-llama-cpp/" target="_blank" rel="noopener noreferrer" >Trey Smith</a>
+), right where Magnitude&rsquo;s 62.6 tok/s with DFlash2 lands.</li>
+</ul>
+<p>Magnitude&rsquo;s own published comparison claims about <strong>2.2× faster decoding than Ollama</strong>, measured on a Mac M4 Pro and a DGX Spark at around 64K context (
+
+
+
+
+
+
+  <a href="https://i10x.ai/news/qwen4-35b-a3b-locally-magnitude-0-3-20-rtx-3060-speed-agent-step-time" target="_blank" rel="noopener noreferrer" >i10x</a>
+). On AMD with Vulkan and short prompts, I measured <strong>1.17×</strong>, and parity at 10K. Treat the vendor figure as hardware-specific.</p>
+
+<div class="admonition warning">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+    </svg>
+    <span class="admonition-title">Warning</span>
+  </div>
+  <div class="admonition-content">
+    <p>Caveats for this comparison:</p>
+<ul>
+<li>Magnitude ran as a <strong>debug build</strong> (<code>dev</code> profile, <code>unoptimized + debuginfo</code>) from source. A release install may be faster.</li>
+<li>The two servers were not configured identically: Magnitude loaded a <strong>1M</strong> context with its DFlash2 drafter, Ollama a <strong>256K</strong> context, and the 4-bit formats differ (<strong>NVFP4</strong> vs <strong>Q4_K_M</strong>).</li>
+<li>Each speed prompt ran once at <code>temperature: 0</code>; the separate answer sample contains eight reasoning questions and four coding exercises. These small samples do not establish a model-quality ranking.</li>
+</ul>
+  </div>
+</div>
+<hr>
+<h2 id="what-about-bigger-models">What About Bigger Models?</h2>
+<p>One of Magnitude&rsquo;s selling points is running models <strong>larger than memory</strong> by keeping part of the weights in unified memory and streaming the rest from storage. I tested that workflow with a model larger than this machine&rsquo;s usable memory. I did not test an equivalent Ollama configuration, so the result below describes Magnitude&rsquo;s behavior in this experiment rather than a universal runtime comparison.</p>
+<p><code>models search</code> shows Magnitude&rsquo;s estimate for each candidate before downloading:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models search <span class="s2">&#34;GLM-5.3 Flash&#34;</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><table>
+  <thead>
+      <tr>
+          <th>Model</th>
+          <th>Version</th>
+          <th>Size</th>
+          <th>Est. speed</th>
+          <th>Placement</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Qwen3.8 Flash Next</td>
+          <td>Q5_K_M</td>
+          <td>111 GB</td>
+          <td>~21 tok/s</td>
+          <td>Fits in memory</td>
+      </tr>
+      <tr>
+          <td>GLM-5.3 Flash</td>
+          <td>2-bit</td>
+          <td>95 GB</td>
+          <td>~11 tok/s</td>
+          <td>Fits in memory</td>
+      </tr>
+      <tr>
+          <td><strong>GLM-5.3 Flash</strong></td>
+          <td><strong>3-bit Q3_K_S</strong></td>
+          <td><strong>137 GB</strong></td>
+          <td><strong>~3 tok/s</strong></td>
+          <td><strong>Streams from SSD</strong></td>
+      </tr>
+      <tr>
+          <td>Inkling 2 Small</td>
+          <td>2-bit</td>
+          <td>216 GB</td>
+          <td>~5 tok/s</td>
+          <td>Streams from SSD</td>
+      </tr>
+  </tbody>
+</table>
+<p>I went with GLM-5.3 Flash at 3-bit: 97 GB held in memory, 39 GB streamed from the SSD.</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models pull GCSA-AiLab/GLM-5.3-Flash-Uncensored-RCO-GSQ-GGUF:Q3_K_S
+</span></span><span class="line"><span class="cl">bun run dev:client models stop          <span class="c1"># unload Qwen4 first, GLM needs ~97 GB</span>
+</span></span><span class="line"><span class="cl">bun run dev:client models load hf:GCSA-AiLab/GLM-5.3-Flash-Uncensored-RCO-GSQ-GGUF/Q3_K_S/GLM-5.3-Flash-Uncensored-GSQ-RCO-Q3_K_S.gguf</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div>
+<div class="admonition note">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1s1 .45 1 1v4c0 .55-.45 1-1 1zm1-8h-2V7h2v2z"/>
+    </svg>
+    <span class="admonition-title">Note</span>
+  </div>
+  <div class="admonition-content">
+    The only 3-bit build Magnitude could run is a community <strong>&ldquo;Uncensored&rdquo;</strong> variant, not the official release, so its answers should not be generalized to the official GLM-5.3 Flash release. Its built-in MTP drafter was also flagged as incompatible, so it ran without speculative decoding.
+  </div>
+</div>
+<h3 id="the-gpu-crash">The GPU Crash</h3>
+<p>The first two loads failed after about two and a half minutes, and <code>status</code> dropped back to <code>Active model: None</code>. The reason was in <code>~/.magnitude-desktop-dev/logs/inference.log</code>:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <pre tabindex="0"><code>LoadFailed(DeviceLost { reason: &#34;failed to tune attention_prefill on native (vulkan) ...
+  Measurement { point: \&#34;m512-c65536\&#34;, detail: \&#34;device lost: vkGetQueryPoolResults:
+  The logical device has been lost. ...&#34; }&#34; })</code></pre>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>Magnitude tunes its attention kernels by measuring them at several context sizes, and the Radeon 8060S dropped off the bus (Vulkan <em>device lost</em>) while running the 64K measurement. Lowering the model&rsquo;s context size made the tuning step small enough to complete:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models context &lt;glm-model-id&gt;        <span class="c1"># list sizes</span>
+</span></span><span class="line"><span class="cl">bun run dev:client models context &lt;glm-model-id&gt; 16k
+</span></span><span class="line"><span class="cl">bun run dev:client models load &lt;glm-model-id&gt;</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>At 16K it loaded, using about 122 GB. I did not measure disk throughput during inference, so this result does not establish how much data was streamed from the SSD or whether storage limited generation speed.</p>
+<h3 id="results-1">Results</h3>
+<p>Same script, with shorter outputs (256 tokens, and a ~2K-token prompt instead of 10K) because of the speed:</p>
+<table>
+  <thead>
+      <tr>
+          <th></th>
+          <th><strong>Qwen4 35B-A3B</strong> (Magnitude)</th>
+          <th><strong>GLM-5.3 Flash 3-bit</strong> (Magnitude, SSD)</th>
+          <th>Qwen4 (Ollama)</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Size</td>
+          <td>45 GB</td>
+          <td>137 GB</td>
+          <td>36 GB</td>
+      </tr>
+      <tr>
+          <td>Short prompt speed</td>
+          <td><strong>62.6 tok/s</strong></td>
+          <td>4.7 tok/s</td>
+          <td>53.7 tok/s</td>
+      </tr>
+      <tr>
+          <td>Longer prompt speed</td>
+          <td>48.0 tok/s (10K)</td>
+          <td>5.0 tok/s (2K)</td>
+          <td>50.1 tok/s (10K)</td>
+      </tr>
+      <tr>
+          <td>Time to first token</td>
+          <td>0.19 s</td>
+          <td>6.4 s (short), 22 s (2K)</td>
+          <td>0.14 s</td>
+      </tr>
+      <tr>
+          <td>Reasoning questions</td>
+          <td><strong>7/8</strong></td>
+          <td>5/8</td>
+          <td>5/8</td>
+      </tr>
+      <tr>
+          <td>Coding tasks</td>
+          <td>4/4</td>
+          <td>4/4</td>
+          <td>4/4</td>
+      </tr>
+      <tr>
+          <td>Usable context</td>
+          <td>1M</td>
+          <td><strong>16K</strong></td>
+          <td>256K</td>
+      </tr>
+  </tbody>
+</table>
+<p>GLM beat Magnitude&rsquo;s own ~3 tok/s estimate, but at under 5 tok/s a 500-token answer takes nearly two minutes. It answered <code>437</code> for <code>17*23 + 144/12</code>, counted 3 r&rsquo;s in &ldquo;strawberry raspberry&rdquo;, and said the ball costs 10 cents.</p>
+<p>Magnitude loaded this 137 GB model at a 16K context on a system reporting 123 GB of usable unified memory. Generation was under 5 tok/s, so this was not a practical upgrade for my use. I did not measure disk throughput during inference, so I cannot determine how much SSD streaming contributed to the result or whether storage was the bottleneck. The catalogue&rsquo;s 52% and 48% frontier estimates are not direct evaluations of these quantised builds, and the community GLM variant further limits what can be inferred. Its 16K context also rules it out for my agent work. I removed it afterwards:</p>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">bun run dev:client models rm hf:GCSA-AiLab/GLM-5.3-Flash-Uncensored-RCO-GSQ-GGUF/Q3_K_S/GLM-5.3-Flash-Uncensored-GSQ-RCO-Q3_K_S.gguf
+</span></span><span class="line"><span class="cl">bun run dev:client models load hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf</span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><hr>
+<h2 id="removing-ollama">Removing Ollama</h2>
+<p>With Magnitude serving the LAN, I removed Ollama from this machine to free its memory and disk. These steps are for the official Linux install script, which installs the binary to <code>/usr/local/bin</code>, libraries to <code>/usr/local/lib/ollama</code>, models to <code>/usr/share/ollama</code>, and runs as an <code>ollama</code> system user.</p>
+
+<div class="admonition warning">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+    </svg>
+    <span class="admonition-title">Warning</span>
+  </div>
+  <div class="admonition-content">
+    My Ollama service had <code>OLLAMA_HOST=0.0.0.0:11434</code> in <code>/etc/systemd/system/ollama.service.d/override.conf</code>, so other machines could reach it. If other devices use your Ollama server, update them to use your replacement inference endpoint before removing Ollama.
+  </div>
+</div>
+
+<div class="admonition warning">
+  <div class="admonition-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="admonition-icon">
+      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+    </svg>
+    <span class="admonition-title">Warning</span>
+  </div>
+  <div class="admonition-content">
+    These commands permanently remove model data and service files. Before running them, verify your model backups, the installed service unit and overrides, model storage paths, and install method. Adjust every path to match your machine.
+  </div>
+</div>
+
+
+
+
+
+
+<div class="code-block-wrapper">
+  <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># 1. Remove the models (frees ~61 GB here)</span>
+</span></span><span class="line"><span class="cl">ollama list
+</span></span><span class="line"><span class="cl">ollama rm qwen4 nemotron-3.5-lightning:30b
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># 2. Stop and remove the service</span>
+</span></span><span class="line"><span class="cl">sudo systemctl disable --now ollama
+</span></span><span class="line"><span class="cl">sudo rm -rf /etc/systemd/system/ollama.service /etc/systemd/system/ollama.service.d
+</span></span><span class="line"><span class="cl">sudo systemctl daemon-reload
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># 3. Remove the binary, libraries and model store</span>
+</span></span><span class="line"><span class="cl">sudo rm -f /usr/local/bin/ollama
+</span></span><span class="line"><span class="cl">sudo rm -rf /usr/local/lib/ollama /usr/share/ollama
+</span></span><span class="line"><span class="cl">rm -rf ~/.ollama
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># 4. Remove the service user and group</span>
+</span></span><span class="line"><span class="cl">sudo userdel ollama
+</span></span><span class="line"><span class="cl"><span class="c1"># &#34;group ollama not removed because it has other members&#34; means your own</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># account was added to the group by the installer; remove the group directly</span>
+</span></span><span class="line"><span class="cl">sudo groupdel ollama
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># 5. Close the firewall port if you had opened it</span>
+</span></span><span class="line"><span class="cl">sudo ufw status numbered <span class="p">|</span> grep <span class="m">11434</span>   <span class="c1"># then: sudo ufw delete &lt;number&gt;</span></span></span></code></pre></div>
+  <button class="copy-code-button" aria-label="Copy code to clipboard" title="Copy code">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="copy-icon">
+      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="check-icon" style="display:none;">
+      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+    </svg>
+    <span class="copy-text">Copy</span>
+  </button>
+</div><p>Magnitude picks up the change on its own: the Ollama models disappear from <code>models list</code>, and <code>models folders list</code> shows the Ollama location as <code>Not found</code>.</p>
+<hr>
+<h2 id="when-would-i-choose-each-runtime">When Would I Choose Each Runtime?</h2>
+<ul>
+<li><strong>Ollama</strong> when simplicity, quick setup, and a straightforward model-serving workflow matter most.</li>
+<li><strong>Magnitude</strong> when hardware-aware model recommendations, the tested kernel and speculative-decoding path, or experiments with weights streamed from SSD are useful enough to justify a more involved setup.</li>
+<li><strong>Either</strong> can work on AMD Vulkan hardware like this one. Neither is automatically better: hardware, model build, quantisation, context length, and workload shape the experience.</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>Getting Magnitude running from source took a few detours — a missing <code>.gitmodules</code>, an unbuilt native host, a near-full disk and a PATH mismatch that cost me a second engine build. Once running, its hardware-aware <code>models recommend</code> command helped me choose Qwen4 35B-A3B. On the Ryzen AI MAX+ 395, the NVFP4 build generated at <strong>50–65 tok/s</strong> in my tests with a 1M context window.</p>
+<p>Against Ollama running the same model, Magnitude was faster in the single short-prompt run and close in the single longer-prompt run. The small reasoning and coding samples do not establish an accuracy advantage, and Magnitude used more memory with its larger context. I also loaded a 137 GB model at 16K context, but the sub-5 tok/s result was not useful for my day-to-day work; without disk-throughput measurements, I can’t say how much SSD streaming affected its speed. For my homelab, Magnitude’s model recommendations and LAN serving make it a useful fit on this machine, while Ollama remains the simpler workflow to set up. I’ve now moved this machine’s LAN inference to Magnitude.</p>
+
+    </section>
+
+    <nav class="post-navigation">
+      <div class="nav-links">
+        
+          <div class="nav-previous">
+            <a href="/posts/2026/12/seahill-atlas-private-travel-photo-map/" rel="prev">
+              <span class="meta-nav">← Previous</span>
+              <span class="post-title">Seahill Atlas: Private Travel Photo Map</span>
+            </a>
+          </div>
+        
+        
+      </div>
+    </nav>
+
+    
+<div class="giscus-comments-container">
+</div>
+
+<script>
+  (function() {
+    'use strict';
+
+    const getGiscusTheme = () => {
+      const storedTheme = localStorage.getItem('theme'); 
+      if (storedTheme) {
+        return storedTheme === 'dark-mode' ? 'dark' : 'light';
+      }
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+
+    const setGiscusFrameTheme = (theme) => {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ giscus: { setConfig: { theme: theme } } }, 'https://giscus.app');
+      }
+    };
+
+    const loadGiscus = () => {
+      const giscusContainer = document.querySelector('.giscus-comments-container');
+      if (!giscusContainer) {
+        console.warn('Giscus container not found.');
+        return;
+      }
+
+      while (giscusContainer.firstChild) {
+        giscusContainer.removeChild(giscusContainer.firstChild);
+      }
+
+      const giscusScript = document.createElement('script');
+      const giscusAttributes = {
+        "src": "https://giscus.app/client.js",
+        "data-repo":             "seehiong\/seehiong.github.io",
+        "data-repo-id":          "R_kgDOJg7Puw",
+        "data-category":         "General",
+        "data-category-id":      "DIC_kwDOJg7Pu84Cbyhc",
+        "data-mapping":          "url", 
+        "data-strict":           "0",
+        "data-reactions-enabled":"1",
+        "data-emit-metadata":    "0",
+        "data-input-position":   "top", 
+        "data-theme":            getGiscusTheme(), 
+        "data-lang":             "en",
+        "data-loading":          "lazy",
+        "crossorigin":           "anonymous",
+        "async":                 "true", 
+      };
+
+      if (!giscusAttributes["data-repo"] || !giscusAttributes["data-repo-id"] || !giscusAttributes["data-category-id"]) {
+          console.error("Giscus parameters (giscusRepo, giscusRepoId, giscusCategoryId) are not configured in hugo.toml.");
+          giscusContainer.innerHTML = "<p style='color: var(--text-secondary);'>Giscus comments are not configured correctly. Please check site parameters.</p>";
+          return;
+      }
+
+      Object.entries(giscusAttributes).forEach(
+        ([key, value]) => giscusScript.setAttribute(key, value)
+      );
+      giscusContainer.appendChild(giscusScript);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadGiscus);
+    } else {
+        loadGiscus();
+    }
+
+    const htmlElement = document.documentElement;
+    const observer = new MutationObserver((mutationsList) => {
+      for (const mutation of mutationsList) {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          setGiscusFrameTheme(getGiscusTheme());
+        }
+      }
+    });
+    observer.observe(htmlElement, { attributes: true });
+
+  })();
+</script>
+
+
+  </article>
+</div>
+</main>
+    </div>
+
+    
+    <div id="search-modal-overlay" class="search-modal-overlay" style="display: none;">
+      <div id="search-modal-content" class="search-modal-content">
+        <button id="search-modal-close" class="search-modal-close" aria-label="Close search" title="Close search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          </svg>
+        </button>
+        <input type="search" id="modal-search-input" class="modal-search-input" placeholder="Search content..." aria-label="Search input">
+        <div id="modal-search-results" class="modal-search-results">
+        </div>
+      </div>
+    </div>
+    
+
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js/dist/fuse.min.js" defer></script>
+  <script>
+    (function() {
+      'use strict';
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const searchModalOverlay = document.getElementById('search-modal-overlay');
+        const searchModalContent = document.getElementById('search-modal-content');
+        const searchModalCloseButton = document.getElementById('search-modal-close');
+        const searchToggleButton = document.getElementById('nav-search-toggle');
+        const searchInputTarget = document.getElementById('modal-search-input');
+        const searchResultsTarget = document.getElementById('modal-search-results');
+
+        let fuseInstance = null;
+        let searchData = [];
+
+        const loadSearchData = async () => {
+          if (searchData.length === 0 && !fuseInstance) {
+            try {
+              const response = await fetch('\/index.json');
+              if (!response.ok) {
+                throw new Error(`HTTP error loading index.json! status: ${response.status}`);
+              }
+              searchData = await response.json();
+              initializeFuse();
+            } catch (e) {
+              console.error("[SearchSetup] Error loading search data:", e);
+              if (searchResultsTarget) searchResultsTarget.innerHTML = "<p>Error loading search index.</p>";
+            }
+          } else if (searchData.length > 0 && !fuseInstance){
+            initializeFuse();
+          }
+        };
+
+        const initializeFuse = () => {
+          if (searchData.length > 0 && !fuseInstance) {
+            const options = {
+              keys: [
+                { name: 'title', weight: 0.7 }, { name: 'summary', weight: 0.5 },
+                { name: 'content', weight: 0.3 }, { name: 'tags', weight: 0.4 }
+              ],
+              includeScore: true, threshold: 0.4, minMatchCharLength: 2,
+            };
+            fuseInstance = new Fuse(searchData, options);
+          }
+        };
+
+        const performSearch = () => {
+          if (!fuseInstance || !searchInputTarget || !searchResultsTarget) return;
+          const query = searchInputTarget.value.trim();
+          searchResultsTarget.innerHTML = '';
+          if (query.length < 2) return;
+
+          const results = fuseInstance.search(query);
+          if (results.length > 0) {
+            const ul = document.createElement('ul');
+            ul.className = 'search-results-list';
+            results.slice(0, 10).forEach(result => {
+              const item = result.item;
+              const li = document.createElement('li');
+              li.className = 'search-result-item';
+              const a = document.createElement('a');
+              a.href = item.permalink;
+              a.textContent = item.title;
+              li.appendChild(a);
+              ul.appendChild(li);
+            });
+            searchResultsTarget.appendChild(ul);
+          } else {
+            searchResultsTarget.innerHTML = '<p>No results found.</p>';
+          }
+        };
+
+        const openSearchModal = async () => {
+          await loadSearchData();
+          if (searchInputTarget) searchInputTarget.value = '';
+          if (searchResultsTarget) searchResultsTarget.innerHTML = '';
+
+          if (searchModalOverlay) {
+            searchModalOverlay.style.display = 'flex';
+            setTimeout(() => searchModalOverlay.classList.add('active'), 10);
+          } else { return; }
+
+          if (searchInputTarget) setTimeout(() => searchInputTarget.focus(), 50);
+          if (searchToggleButton) searchToggleButton.classList.add('active');
+        };
+
+        const closeSearchModal = () => {
+          if (searchModalOverlay) {
+            searchModalOverlay.classList.remove('active');
+            setTimeout(() => searchModalOverlay.style.display = 'none', 300);
+          }
+          if (searchToggleButton) searchToggleButton.classList.remove('active');
+        };
+
+        if (searchToggleButton) {
+          searchToggleButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (searchModalOverlay && searchModalOverlay.classList.contains('active')) {
+              closeSearchModal();
+            } else {
+              openSearchModal();
+            }
+          });
+        } else { console.error("[SearchSetup] #nav-search-toggle button not found."); }
+
+        if (searchModalCloseButton) { searchModalCloseButton.addEventListener('click', closeSearchModal); }
+        if (searchModalOverlay && searchModalContent) {
+          searchModalOverlay.addEventListener('click', (event) => {
+            if (event.target === searchModalOverlay) closeSearchModal();
+          });
+        }
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && searchModalOverlay && searchModalOverlay.classList.contains('active')) {
+            closeSearchModal();
+          }
+        });
+        if (searchInputTarget) {
+          let debounceTimer;
+          searchInputTarget.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(performSearch, 300);
+          });
+        }
+      });
+    })();
+  </script>
+
+    
+
+    
+
+  <script>
+    MathJax = {
+      tex: {
+        displayMath: [['\\[', '\\]'], ['$$', '$$']], 
+        inlineMath: [['\\(', '\\)']], 
+        processEscapes: true,
+        processEnvironments: true,
+        tags: 'ams' 
+      },
+      svg: {
+        fontCache: 'global' 
+      },
+      chtml: {
+        fontURL: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'], 
+        ignoreHtmlClass: 'tex2jax_ignore', 
+        processHtmlClass: 'tex2jax_process'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<footer class="footer-main simplified-footer">
+  <div class="content-body footer-wraper">
+    <div class="footer-box">
+      <div class="footer-content">
+        <div class="copyright-line">
+          Powered by <a href="https://gohugo.io/" target="_blank">Hugo</a> © 2026 See Hiong. All rights reserved.
+        </div>
+        <div class="social-links">
+          
+            <a href="https://github.com/seehiong" target="_blank" title="GitHub" class="social-link" aria-label="GitHub">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            </a>
+          
+          
+            <a href="https://www.linkedin.com/in/seehiong/" target="_blank" title="LinkedIn" class="social-link" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+            </a>
+          
+          
+            <a href="/index.xml" target="_blank" title="RSS" class="social-link" aria-label="RSS Feed">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6.503 20.752c0 1.794-1.456 3.248-3.251 3.248-1.796 0-3.252-1.454-3.252-3.248 0-1.794 1.456-3.248 3.252-3.248 1.795.001 3.251 1.454 3.251 3.248zm-6.503-12.572v4.811c6.05.062 10.96 4.966 11.022 11.009h4.817c-.062-8.71-7.118-15.758-15.839-15.82zm0-3.368c10.58.046 19.152 8.594 19.183 19.188h4.817c-.03-13.231-10.755-23.954-24-24v4.812z"/></svg>
+            </a>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+        <script src="/js/animation.js" defer></script>
+    
+        <script src="/js/code-copy.js" defer></script>
+    
+        <script src="/js/scroll-header.js" defer></script>
+       
+  </body>
+</html>
